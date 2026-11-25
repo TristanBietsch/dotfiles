@@ -6,8 +6,11 @@
 # or a "+" refspec (git push origin +main). Handles `git -C <dir> push` and
 # commands chained with ; && || |. Only the segments holding git ... push are
 # checked, so an unrelated && rm -f or && grep -f does not trigger it. The
-# whole command is checked instead (fail closed) when it has a pipe, xargs,
-# $, backtick, <, GIT_* env vars, export, env, source or eval. Quotes and
+# whole command is checked instead (fail closed) when it mentions push and has
+# a pipe, xargs, $, backtick, redirect, tee, GIT_* env vars, export, env,
+# source, eval, an alias, git -c/config/remote, remote.*, .git/config,
+# .gitconfig or mirror. A force refspec set in an earlier, separate command
+# cannot be seen by a per-command hook. Quotes and
 # backslashes are stripped first; abbreviated --fo... and --m... count.
 #
 # To update a pushed branch, merge origin/main into it instead of rebasing,
@@ -40,16 +43,23 @@ FORCE = [
 def forced(text):
     return any(re.search(f, text) for f in FORCE)
 
+# Anything that can hide git, or carry data or config between parts of the
+# command, means the whole command is judged, fail-closed. This runs before
+# looking for a git push segment, because an expansion can hide the word git
+# itself (g$(echo i)t push). Covers pipes, xargs, $ and backtick expansions,
+# redirects, tee, GIT_* env vars, export, env, source, eval, aliases, git -c,
+# git config, git remote, remote.* keys, .git/config, .gitconfig and mirror.
+INDIRECT = (
+    r"\||\bxargs\b|\$|`|<|>|\btee\b|\bGIT_|\bexport\b|\benv\b|\bsource\b|\beval\b"
+    r"|\balias\b|\bgit\s+(-c|config|remote)\b|\bremote\.|\.git/config|\.gitconfig|\bmirror\b"
+)
+if re.search(r"\bpush\b", cmd) and re.search(INDIRECT, cmd):
+    sys.exit(0 if forced(cmd) else 1)
+
 segs = re.split(r"\|\||&&|[;|&\n]", cmd)
 push_segs = [seg for seg in segs if re.search(r"\bgit\b.*\bpush\b", seg)]
 if not push_segs:
     sys.exit(1)
-# Anything that can carry data or config between parts of the command
-# (pipes, xargs, $ expansions, backticks, redirects, GIT_* env vars such as
-# GIT_CONFIG_COUNT, export, env, source, eval) means the whole command is
-# judged, fail-closed.
-if re.search(r"\||\bxargs\b|\$|`|<|\bGIT_|\bexport\b|\benv\b|\bsource\b|\beval\b", cmd):
-    sys.exit(0 if forced(cmd) else 1)
 # Otherwise only the segments that hold git ... push are checked, in full
 # (including any VAR=value prefix). An unrelated rm -f or grep -f in another
 # segment does not count.
