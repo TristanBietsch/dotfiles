@@ -58,6 +58,10 @@ INDIRECT = (
 # whole command.
 EXPANSION = r"\$|`|\beval\b|[{}]"   # incl. brace expansion: pu{s,}h, {-f,}
 GITLIKE = r"\bgit\b|\bpush\b|gi|pu"
+# Brace expansion builds flags the patterns cannot see (--{force,}, -{u,f}),
+# so braces next to anything git- or push-like are denied outright.
+if re.search(r"[{}]", cmd) and re.search(GITLIKE, cmd):
+    sys.exit(0)
 if (re.search(r"\bpush\b", cmd) and re.search(INDIRECT, cmd)) or (
     re.search(EXPANSION, cmd) and re.search(GITLIKE, cmd)
 ):
