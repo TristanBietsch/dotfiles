@@ -130,7 +130,7 @@ Per-machine files (`scripts/per-machine.txt`: agy settings, `~/.gitconfig`): the
 
 Merges: `.gitattributes` unions append-only lists (`skills.tsv`, `Brewfile`, `packages/*.txt`) and 3-way merges `settings.json` by key (`scripts/jq-merge3`). Any other conflict aborts cleanly, leaves a `conflict/<repo>/<time>` bookmark branch; `/df status` lists them.
 
-`/df` never commits hand edits (it carries them with `--autostash`) and never force-pushes. `dotsync/` is retired: no longer linked, timed or hooked. It stays in the repo until every machine has run `/df` once, which removes the old timer.
+`/df` never commits hand edits (it carries them with `--autostash`) and never force-pushes. `dotsync` is retired and removed; `/df status` still reports an old link or timer on a machine, and `/df` removes it.
 
 ## not stowed
 
