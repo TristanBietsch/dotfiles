@@ -34,8 +34,8 @@ cmd = re.sub(r"[\"\x27\\\\]", "", cmd)
 FORCE = [
     r"--fo[a-z-]*",                         # --force, --force-with-lease, --force-if-includes and abbreviations
     r"--m[a-z]*\b",                         # --mirror and any abbreviation; implies force
-    r"(^|[\s=])-[A-Za-z]*f[A-Za-z]*\b",     # -f, -uf, -fu
-    r"(^|[\s=:])\+[^\s:+]",                 # +refspec, also inside -c remote.x.push=+...
+    r"(^|[\s=,{])-[A-Za-z]*f[A-Za-z]*\b",   # -f, -uf, -fu (also inside {-f,})
+    r"(^|[\s=:,{])\+[^\s:+]",               # +refspec, also inside -c remote.x.push=+... or {+main,}
     r"remote\.[^\s=]*\.(push|mirror)\b",    # refspec or mirror set through git -c / --config-env
     r"\bpush\.default\b",
 ]
@@ -56,7 +56,7 @@ INDIRECT = (
 # An expansion can also hide the word push (git pu$(echo s)h), so with $,
 # backticks or eval any git- or push-like fragment is enough to judge the
 # whole command.
-EXPANSION = r"\$|`|\beval\b"
+EXPANSION = r"\$|`|\beval\b|[{}]"   # incl. brace expansion: pu{s,}h, {-f,}
 GITLIKE = r"\bgit\b|\bpush\b|gi|pu"
 if (re.search(r"\bpush\b", cmd) and re.search(INDIRECT, cmd)) or (
     re.search(EXPANSION, cmd) and re.search(GITLIKE, cmd)
