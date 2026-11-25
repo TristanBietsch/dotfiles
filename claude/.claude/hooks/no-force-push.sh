@@ -28,7 +28,7 @@ cmd = sys.stdin.read()
 # Join line continuations, then strip quotes and backslashes, so wrappers
 # (bash -c "...", eval, xargs, aliases) and quoting tricks cannot hide
 # the words git and push.
-cmd = re.sub(r"\\\n", " ", cmd)
+cmd = re.sub(r"\\\n", "", cmd)   # bash deletes backslash-newline outright
 cmd = re.sub(r"[\"\x27\\\\]", "", cmd)
 
 FORCE = [
@@ -53,7 +53,14 @@ INDIRECT = (
     r"\||\bxargs\b|\$|`|<|>|\btee\b|\bGIT_|\bexport\b|\benv\b|\bsource\b|\beval\b"
     r"|\balias\b|\bgit\s+(-c|config|remote)\b|\bremote\.|\.git/config|\.gitconfig|\bmirror\b"
 )
-if re.search(r"\bpush\b", cmd) and re.search(INDIRECT, cmd):
+# An expansion can also hide the word push (git pu$(echo s)h), so with $,
+# backticks or eval any git- or push-like fragment is enough to judge the
+# whole command.
+EXPANSION = r"\$|`|\beval\b"
+GITLIKE = r"\bgit\b|\bpush\b|gi|pu"
+if (re.search(r"\bpush\b", cmd) and re.search(INDIRECT, cmd)) or (
+    re.search(EXPANSION, cmd) and re.search(GITLIKE, cmd)
+):
     sys.exit(0 if forced(cmd) else 1)
 
 segs = re.split(r"\|\||&&|[;|&\n]", cmd)
