@@ -80,11 +80,6 @@ for pkg in "${BASE[@]}" "${LAYERS[@]}"; do
 done
 echo "  layers: ${LAYERS[*]:-none}"
 
-# dotsync is retired (the /df skill syncs on demand): drop its old link.
-if [[ -L $HOME/.local/bin/dotsync && -d dotsync ]]; then
-	stow -D -t "$HOME" dotsync && echo "  - ~/.local/bin/dotsync (retired)"
-fi
-
 echo "==> Writing ~/.claude/CLAUDE.layers.md"
 mkdir -p "$HOME/.claude"
 {
