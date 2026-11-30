@@ -23,6 +23,8 @@ cursor-style-blink = true
 
 font-family = FiraCode Nerd Font Mono
 # font-family = Hack Nerd Font Mono
+# optional per-machine font override (layer file); missing file is ignored
+config-file = ?font-work
 font-size = 13
 
 # shaders
