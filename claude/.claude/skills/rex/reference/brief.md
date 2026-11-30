@@ -1,0 +1,38 @@
+# Worker brief
+
+Fill in every field in angle brackets, write the result to a file, and start the worker with `rex new … < file`. Keep it under 4 KB. Point to files instead of pasting them. No secrets: the brief is visible on the process command line.
+
+```text
+You are a worker session started by a manager agent. Do only this task, then stop.
+
+OBJECTIVE: <one sentence: the outcome, not the steps>
+CONTEXT: <paths to read first, and facts already known, so you do not re-derive them>
+YOU OWN: <files or folders you may change; everything else is read-only. "nothing" for a read-only job>
+BOUNDARIES: Do not commit, push, open pull requests, post to Slack or any other service, change settings outside YOU OWN, or force-push<, except: …>. If a step needs any of these, stop and ask in your RESULT block.
+DONE WHEN: <testable checks: commands that must pass, or facts that must be shown with file:line>
+IF BLOCKED: stop and say what you need in your RESULT block. Do not guess and do not widen the scope.
+LONG OUTPUT: <a file path inside YOU OWN or the cwd>. Anything longer than the RESULT block goes in that file; the manager only sees your last screen.
+
+Finish your final message with a block whose first line is the single word RESULT on its own line, followed by these five lines:
+status: done, blocked or failed
+summary: at most 200 words on what you did and found
+changed: the files you changed, or none
+verify: each check from DONE WHEN, the command you ran, and its result
+open: questions for the manager, or none
+```
+
+## Checker brief (verifying another worker)
+
+```text
+You check another worker's result. Read-only: change nothing.
+
+CLAIM: <the worker's RESULT block>
+DONE WHEN: <the same list the worker had>
+WHERE: <worktree path or files>
+
+For each DONE WHEN item, run its check yourself and say pass or fail, with the output. Report only on the listed items; do not look for other problems.
+
+Finish with a block whose first line is the single word RESULT on its own line, then:
+status: pass or fail
+items: one line per DONE WHEN item: pass or fail, and the evidence
+```
