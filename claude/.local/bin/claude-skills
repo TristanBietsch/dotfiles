@@ -9,6 +9,7 @@
 # Files (all in the `claude` stow package, linked into $HOME):
 #   ~/.claude/skills.tsv     name  repo  path  sha  exclude   (exclude: comma list or -)
 #   ~/.claude/triggers.tsv   skill  prompt
+#   ~/.claude/manual-skills.tsv  skill  reason   (skills meant to run only as /name)
 #   ~/.claude/settings.json  enabledPlugins + extraKnownMarketplaces are the plugin list
 #
 # Layer packages (sibling dirs named claude-<layer>/ in the same repo) add:
@@ -19,7 +20,8 @@
 #
 # Skills are auto-selected by Claude Code from each SKILL.md description, so a
 # skill is "automatic" when it is installed, enabled, and does not set
-# disable-model-invocation. `check` enforces exactly that.
+# disable-model-invocation. `check` enforces exactly that, except for the
+# skills listed in manual-skills.tsv with the reason they must stay manual.
 
 set -euo pipefail
 
@@ -30,6 +32,7 @@ CLAUDE_HOME=${CLAUDE_HOME:-$HOME/.claude}
 VENDOR=$PKG/.claude/skills
 MANIFEST=$PKG/.claude/skills.tsv
 TRIGGERS=$PKG/.claude/triggers.tsv
+MANUAL=$PKG/.claude/manual-skills.tsv
 SETTINGS=$PKG/.claude/settings.json
 TEST_TIMEOUT=${CLAUDE_SKILLS_TEST_TIMEOUT:-180}
 TEST_JOBS=${CLAUDE_SKILLS_TEST_JOBS:-4}
@@ -161,7 +164,14 @@ check_skill_dir() {
 	if ! grep -q '^name:' <<<"$fm" || ! grep -q '^description:' <<<"$fm"; then
 		ko "$label: frontmatter lacks name/description"
 	elif grep -Eq '^disable-model-invocation:[[:space:]]*true' <<<"$fm"; then
-		ko "$label: disable-model-invocation is true (never auto-loads)"
+		local name reason
+		name=$(sed -n 's/^name:[[:space:]]*//p' <<<"$fm" | head -1)
+		reason=$([[ -f $MANUAL ]] && awk -F'\t' -v n="$name" '!/^#/ && $1 == n { print $2; exit }' "$MANUAL")
+		if [[ -n $reason ]]; then
+			ok "$label: manual-only ($reason)"
+		else
+			ko "$label: disable-model-invocation is true (never auto-loads; list it in manual-skills.tsv with a reason if that is intended)"
+		fi
 	else
 		ok "$label"
 	fi
