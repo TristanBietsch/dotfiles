@@ -21,6 +21,7 @@ input=$(cat)
 cmd=$(printf '%s' "$input" | jq -r '.tool_input.command // empty' 2>/dev/null) || exit 0
 [ -z "$cmd" ] && exit 0
 
+# shellcheck disable=SC2016 # the quoted block is Python source, not shell expansion
 if printf '%s' "$cmd" | python3 -I -c '
 import re, sys
 
