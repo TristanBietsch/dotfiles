@@ -38,7 +38,7 @@ The Bash hook (`rex hook pre-tool-use -own mgr- -strict`) asks or denies on rule
 1. `rex hook -h >/dev/null 2>&1` must succeed. If it fails, stop: this skill needs rex 2.2 or later.
 2. `rex status`. Exit 6 (`in_session`) means this window runs inside rex: stop and tell the user to run the manager from a plain terminal. Exit 4 means no daemon: the user starts it.
 3. Read every `~/.claude/rex.*.md` layer file. Their rules add to these and win on conflict.
-4. `sh ${CLAUDE_SKILL_DIR}/scripts/fleet.sh` shows the board, who owns what, and free slots.
+4. `${CLAUDE_SKILL_DIR}/scripts/fleet.sh` shows the board, who owns what, and free slots.
 5. Then do what the argument asks: `triage`, `fanout <job>`, `task <job>`, `status` (step 4 plus one line per session of yours), `clean` (Clean up below).
 
 ## The manager loop (task and fanout)
@@ -60,8 +60,8 @@ The Bash hook (`rex hook pre-tool-use -own mgr- -strict`) asks or denies on rule
    rex new -tool claude -model sonnet -effort medium -fleet mgr-<topic> -name <task> -slug mgr-<task> -cwd <dir> < brief.txt
    ```
 
-6. **Wait.** Run `sh ${CLAUDE_SKILL_DIR}/scripts/await.sh <id> 30m` with `run_in_background`, one per worker. The harness wakes you when it prints `ready id=… reason=review|input|exited|gone|timeout|error`. Do not poll.
-7. **Read.** On `review`, run `sh ${CLAUDE_SKILL_DIR}/scripts/result.sh <id>` to get the RESULT block. If there is no block, reply once asking for it. On `input`, apply rule 3. On `exited`, read the tail and report.
+6. **Wait.** Run `${CLAUDE_SKILL_DIR}/scripts/await.sh <id> 30m` with `run_in_background`, one per worker. The harness wakes you when it prints `ready id=… reason=review|input|exited|gone|timeout|error`. Do not poll.
+7. **Read.** On `review`, run `${CLAUDE_SKILL_DIR}/scripts/result.sh <id>` to get the RESULT block. If there is no block, reply once asking for it. On `input`, apply rule 3. On `exited`, read the tail and report.
 8. **Verify. Do not trust the report.** Re-run the worker's verify commands yourself and read the diff. For code, start a second worker with a read-only brief that checks pass or fail against the DONE WHEN list only. A checker told to "find problems" always finds some.
 9. **Follow up.** Use `rex reply <id> -- "<text>"`. Never use `rex send <id> -- text`: send reads stdin only and presses no Enter. `reply` exits 0 even when the session is gone, so run await.sh again after each reply.
 10. **Report.** Say what now works and show the evidence. Give the cost from the fleet.sh COST column or `rex usage -range today -by model`.

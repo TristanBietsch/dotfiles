@@ -18,7 +18,7 @@ printf '%s\n' "$json" | jq -r --arg cap "${cap:-?}" '
     ($d | sort_by(if mine then 0 else 1 end, .state) | .[]
       | [ .short_id,
           (if mine then .fleet else "user" end),
-          ((.name // "") | if . == "" then null else . end // .slug),
+          (if (.name // "") == "" then .slug else .name end),
           ((.model_id // "-") + (if .effort then "/" + .effort else "" end)),
           .state,
           ((.wait_reason // "-") + (if .waiting_on then "+" + .waiting_on else "" end)),
