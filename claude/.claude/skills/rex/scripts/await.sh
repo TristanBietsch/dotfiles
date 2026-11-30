@@ -8,6 +8,7 @@
 # so the session must read needs_input with no waiting_on twice, 5 s apart.
 # Usage: sh await.sh <id> [timeout: 90s, 30m or 2h; default 30m]
 set -u
+set -f # the daemon's fields are split into words below; never glob them
 
 id=${1:?usage: await.sh <id> [timeout]}
 t=${2:-30m}
