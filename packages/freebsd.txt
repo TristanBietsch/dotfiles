@@ -56,3 +56,4 @@ codex
 
 # Fonts.
 nerd-fonts
+# OpenMono Nerd: not packaged; scripts/fonts.sh installs it.

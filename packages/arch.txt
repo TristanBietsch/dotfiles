@@ -6,6 +6,7 @@ base-devel
 git
 stow
 zsh
+unzip # scripts/fonts.sh
 
 # Core daily tools.
 bottom
@@ -57,3 +58,4 @@ ncspot
 ttf-firacode-nerd
 ttf-hack-nerd
 ttf-nerd-fonts-symbols
+# OpenMono Nerd: not packaged; scripts/fonts.sh installs it.
