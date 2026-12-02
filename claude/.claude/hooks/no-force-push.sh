@@ -12,9 +12,10 @@
 # .gitconfig or mirror. A force refspec set in an earlier, separate command
 # cannot be seen by a per-command hook. Quotes and
 # backslashes are stripped first; abbreviated --for... and --m... count
-# (--format and --follow-tags do not). Single-quoted text is plain data to
-# the shell, so it does not trigger the fail-closed check unless the command
-# also runs a shell, eval or wrapper that could execute it.
+# (--format and --follow-tags do not). Single-quoted text is left out of the
+# fail-closed check only when the parse is certain (no comment, heredoc,
+# backtick or open quote) and every command word is on a short list of
+# commands that never run their arguments (SAFE), with no git alias or -c.
 # Tests: tests/no-force-push.sh.
 #
 # To update a pushed branch, merge origin/main into it instead of rebasing,
@@ -36,32 +37,58 @@ cmd = sys.stdin.read()
 cmd = re.sub(r"\\\n", "", cmd)   # bash deletes backslash-newline outright
 
 def drop_literals(s):
-    # Blank out real single-quoted spans (not inside double quotes, not $'...').
-    # Their braces and $ are plain text to the shell, so they must not trip the
-    # expansion heuristics below.
+    # Blank out single-quoted spans, which are plain text to the shell. Return
+    # None when the parse is not certain: a comment, heredoc or here-string,
+    # ANSI-C quoting, a backtick, or a quote left open. The caller then judges the
+    # whole command, as before.
     out, i, dq = [], 0, False
     while i < len(s):
         c = s[i]
         if c == "\\":
             out.append(s[i:i + 2]); i += 2; continue
+        if c == "`" or (not dq and s.startswith("<<", i)):
+            return None
         if c == "\"":
             dq = not dq
-        elif c == "\x27" and not dq and not (i and s[i - 1] == "$"):
+        elif not dq and c == "#" and (i == 0 or s[i - 1] in " \t\n;&|()"):
+            return None
+        elif not dq and c == "\x27":
+            if i and s[i - 1] == "$":
+                return None
             j = s.find("\x27", i + 1)
             if j == -1:
-                out.append(s[i:]); break
+                return None
             out.append(" "); i = j + 1; continue
         out.append(c); i += 1
-    return "".join(out)
+    return None if dq else "".join(out)
 
-lit = drop_literals(cmd)
+# Quoted text is dropped only when every command in the line is one that never
+# runs its arguments as code. Anything else (a shell, eval, an interpreter
+# -c or -e, awk, find -exec, trap, a git alias or -c) keeps it in the check.
+SAFE = {
+    "git", "grep", "egrep", "fgrep", "rg", "cat", "echo", "printf", "cd", "ls",
+    "diff", "cmp", "head", "tail", "wc", "sort", "uniq", "cut", "tr", "jq",
+    "mkdir", "touch", "cp", "mv", "rm", "chmod", "ln", "stat", "basename",
+    "dirname", "realpath", "true", "false", "test", "trufflehog", "shellcheck",
+}
+RISKY_GIT = r"\balias\b|--exec|--upload-pack|--receive-pack|\bgit\s+(-c|config|--config-env)\b|\bcore\."
+
+def literals_dropped(raw):
+    lit = drop_literals(raw)
+    if lit is None or re.search(RISKY_GIT, raw):
+        return None
+    # Split at ( but not ): text after ) is still arguments. A $( in command
+    # position leaves a bare $ word, which is not SAFE, so it fails closed.
+    for seg in re.split(r"\|\||&&|[;|&(\n]", lit):
+        words = [w for w in seg.split()
+                 if not re.match(r"^([A-Za-z_][A-Za-z0-9_]*=|[<>&0-9]+$)", w)]
+        if words and words[0].split("/")[-1] not in SAFE:
+            return None
+    return lit
+
+lit = literals_dropped(cmd)
 cmd = re.sub(r"[\"\x27\\\\]", "", cmd)
-lit = re.sub(r"[\"\x27\\\\]", "", lit)
-# A shell, eval or wrapper may run a quoted string as code, so then the
-# literals count after all.
-SHELL = r"(^|[\s;&|(/])(sh|bash|zsh|dash|ksh|fish|eval|xargs|source|exec|env|command|builtin|nohup|sudo|doas|su|ssh|timeout|watch|parallel|script|time|nice)(\s|$)|(^|[\s;&|(])\.\s"
-if re.search(SHELL, cmd):
-    lit = cmd
+lit = cmd if lit is None else re.sub(r"[\"\x27\\\\]", "", lit)
 
 FORCE = [
     r"--for(c[a-z-]*)?(?![a-z])",           # --force, --force-with-lease, --force-if-includes and abbreviations; not --format or --follow-tags
