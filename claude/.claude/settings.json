@@ -98,7 +98,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "sh -c 'for f in \"$HOME\"/.claude/plugins/cache/caveman/caveman/*/src/hooks/caveman-statusline.sh; do :; done; bash \"$f\"'"
+    "command": "CLAUDE_HUD_ALLOW_EXTRA_CMD=1 '/Users/tristan/.nvm/versions/node/v24.22.2/bin/node' '/Users/tristan/.claude/plugins/claude-hud/statusline.mjs' --extra-cmd 'for f in \"$HOME\"/.claude/plugins/cache/caveman/caveman/*/src/hooks/caveman-statusline.sh; do :; done; bash \"$f\" </dev/null'"
   },
   "enabledPlugins": {
     "caveman@caveman": true,
@@ -123,7 +123,8 @@
     "humanizer@humanizer": true,
     "diagram-design@diagram-design": true,
     "academic-research-skills@academic-research-skills": true,
-    "obsidian@obsidian-skills": true
+    "obsidian@obsidian-skills": true,
+    "claude-hud@claude-hud": true
   },
   "extraKnownMarketplaces": {
     "caveman": {
@@ -208,6 +209,12 @@
       "source": {
         "source": "github",
         "repo": "obsidianmd/obsidian-skills"
+      }
+    },
+    "claude-hud": {
+      "source": {
+        "source": "github",
+        "repo": "jarrodwatts/claude-hud"
       }
     }
   },
