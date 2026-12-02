@@ -11,7 +11,11 @@
 # source, eval, an alias, git -c/config/remote, remote.*, .git/config,
 # .gitconfig or mirror. A force refspec set in an earlier, separate command
 # cannot be seen by a per-command hook. Quotes and
-# backslashes are stripped first; abbreviated --fo... and --m... count.
+# backslashes are stripped first; abbreviated --for... and --m... count
+# (--format and --follow-tags do not). Single-quoted text is plain data to
+# the shell, so it does not trigger the fail-closed check unless the command
+# also runs a shell, eval or wrapper that could execute it.
+# Tests: tests/no-force-push.sh.
 #
 # To update a pushed branch, merge origin/main into it instead of rebasing,
 # and ask for review before pushing.
@@ -30,10 +34,37 @@ cmd = sys.stdin.read()
 # (bash -c "...", eval, xargs, aliases) and quoting tricks cannot hide
 # the words git and push.
 cmd = re.sub(r"\\\n", "", cmd)   # bash deletes backslash-newline outright
+
+def drop_literals(s):
+    # Blank out real single-quoted spans (not inside double quotes, not $'...').
+    # Their braces and $ are plain text to the shell, so they must not trip the
+    # expansion heuristics below.
+    out, i, dq = [], 0, False
+    while i < len(s):
+        c = s[i]
+        if c == "\\":
+            out.append(s[i:i + 2]); i += 2; continue
+        if c == "\"":
+            dq = not dq
+        elif c == "\x27" and not dq and not (i and s[i - 1] == "$"):
+            j = s.find("\x27", i + 1)
+            if j == -1:
+                out.append(s[i:]); break
+            out.append(" "); i = j + 1; continue
+        out.append(c); i += 1
+    return "".join(out)
+
+lit = drop_literals(cmd)
 cmd = re.sub(r"[\"\x27\\\\]", "", cmd)
+lit = re.sub(r"[\"\x27\\\\]", "", lit)
+# A shell, eval or wrapper may run a quoted string as code, so then the
+# literals count after all.
+SHELL = r"(^|[\s;&|(/])(sh|bash|zsh|dash|ksh|fish|eval|xargs|source|exec|env|command|builtin|nohup|sudo|doas|su|ssh|timeout|watch|parallel|script|time|nice)(\s|$)|(^|[\s;&|(])\.\s"
+if re.search(SHELL, cmd):
+    lit = cmd
 
 FORCE = [
-    r"--fo[a-z-]*",                         # --force, --force-with-lease, --force-if-includes and abbreviations
+    r"--for(c[a-z-]*)?(?![a-z])",           # --force, --force-with-lease, --force-if-includes and abbreviations; not --format or --follow-tags
     r"--m[a-z]*\b",                         # --mirror and any abbreviation; implies force
     r"(^|[\s=,{])-[A-Za-z]*f[A-Za-z]*\b",   # -f, -uf, -fu (also inside {-f,})
     r"(^|[\s=:,{])\+[^\s:+]",               # +refspec, also inside -c remote.x.push=+... or {+main,}
@@ -61,10 +92,10 @@ EXPANSION = r"\$|`|\beval\b|[{}]"   # incl. brace expansion: pu{s,}h, {-f,}
 GITLIKE = r"\bgit\b|\bpush\b|gi|pu"
 # Brace expansion builds flags the patterns cannot see (--{force,}, -{u,f}),
 # so braces next to anything git- or push-like are denied outright.
-if re.search(r"[{}]", cmd) and re.search(GITLIKE, cmd):
+if re.search(r"[{}]", lit) and re.search(GITLIKE, lit):
     sys.exit(0)
-if (re.search(r"\bpush\b", cmd) and re.search(INDIRECT, cmd)) or (
-    re.search(EXPANSION, cmd) and re.search(GITLIKE, cmd)
+if (re.search(r"\bpush\b", lit) and re.search(INDIRECT, lit)) or (
+    re.search(EXPANSION, lit) and re.search(GITLIKE, lit)
 ):
     sys.exit(0 if forced(cmd) else 1)
 

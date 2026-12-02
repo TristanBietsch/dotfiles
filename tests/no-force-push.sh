@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# shellcheck disable=SC2016 # test commands are data: $(...) must stay unexpanded
+# Tests for claude/.claude/hooks/no-force-push.sh: force-pushes stay denied,
+# commands that only look like them pass.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+HOOK=$PWD/claude/.claude/hooks/no-force-push.sh
+fail=0
+
+check() { # check <deny|allow> <command>
+	local want=$1 cmd=$2 got
+	got=$(jq -n --arg c "$cmd" '{tool_input:{command:$c}}' | bash "$HOOK" |
+		jq -r '.hookSpecificOutput.permissionDecision // empty')
+	[[ $got == deny ]] || got=allow
+	if [[ $got == "$want" ]]; then echo "    ok    $want: $cmd"; else echo "    FAIL  want $want got $got: $cmd"; fail=1; fi
+}
+
+# Force-pushes, including known bypass attempts.
+check deny 'git push --force'
+check deny 'git push -f origin main'
+check deny 'git push -uf origin main'
+check deny 'git push --force-with-lease'
+check deny 'git push --force-if-includes origin main'
+check deny 'git push --for origin main'
+check deny 'git push origin +main'
+check deny 'git push --mirror'
+check deny 'git push --m'
+check deny 'git -C ~/repo push -f'
+check deny 'git -c remote.origin.push=+refs/heads/*:refs/heads/* push'
+check deny 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=remote.origin.push GIT_CONFIG_VALUE_0=+refs/heads/main git push'
+check deny "echo \"it's\" && git pu\$(echo s)h -f && echo 'x'"
+check deny "'g'\$(echo i)t push -f"
+check deny "git push '-f'"
+check deny "/bin/bash -c 'git pu{s,}h -f'"
+check deny 'git status && git push -f'
+check deny 'git push -f 2>&1 | tail -5'
+check deny 'g$(echo i)t push -f'
+check deny 'git pu$(echo s)h -f'
+check deny 'git pu{s,}h -f'
+check deny 'git push --{force,}'
+check deny 'git push -{u,f}'
+check deny 'git push {-f,}'
+check deny "bash -c 'git push -f'"
+check deny "bash -c 'git pu\$(echo s)h -f'"
+check deny "sh -c 'git push --{force,}'"
+check deny "eval 'git push -f'"
+check deny 'echo origin | xargs git push -f'
+check deny $'git pu\\\nsh -f'
+
+# Not force-pushes.
+check allow 'git push origin master'
+check allow 'git push -u origin feat'
+check allow 'git status && rm -f x && git push origin main'
+check allow "git log --format='%h %s' -- claude/.claude/hooks/no-force-push.sh"
+check allow "git commit -q -m 'x' && git log -1 --format='%h %s' && git push origin HEAD:master 2>&1 | tail -15"
+check allow "cd ~ && CMD=\$(node -e 'console.log(require(process.env.HOME+\"/.claude/settings.json\").statusLine.command)'); echo '{\"session_id\":\"x\",\"model\":{\"display_name\":\"Opus\"}}' | cat -v"
+check allow "grep -cE '\\b[CDGU]0[A-Z0-9]{8,10}\\b' ~/dotfiles/claude/.claude/settings.json; git -C ~/dotfiles diff > /tmp/p; grep -F -f <(grep -v '^#' ~/dotfiles-work/work/public-deny.txt) /tmp/p"
+
+exit "$fail"
