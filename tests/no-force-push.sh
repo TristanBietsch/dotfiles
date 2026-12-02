@@ -32,6 +32,15 @@ check deny "echo \"it's\" && git pu\$(echo s)h -f && echo 'x'"
 check deny "'g'\$(echo i)t push -f"
 check deny "git push '-f'"
 check deny "/bin/bash -c 'git pu{s,}h -f'"
+check deny "bash<<<'git pu\$(echo s)h -f'"
+check deny "python3 -c 'import os; os.system(\"git pu\$(echo s)h -f\")'"
+check deny "awk 'BEGIN{system(\"git pu{s,}h -f\")}'"
+check deny "git -c alias.p='!git pu\$(echo s)h -f' p"
+check deny "trap 'git pu\$(echo s)h -f' EXIT"
+check deny "\$(echo bash) -c 'git pu\$(echo s)h -f'"
+check deny "echo ok; (bash -c 'git pu{s,}h -f')"
+check deny $'echo x # don\'t\ngit pu$(echo s)h -f; echo \'y\''
+check deny $'cat <<EOF\nit\'s\nEOF\ngit pu$(echo s)h -f; echo \'y\''
 check deny 'git status && git push -f'
 check deny 'git push -f 2>&1 | tail -5'
 check deny 'g$(echo i)t push -f'
@@ -53,7 +62,8 @@ check allow 'git push -u origin feat'
 check allow 'git status && rm -f x && git push origin main'
 check allow "git log --format='%h %s' -- claude/.claude/hooks/no-force-push.sh"
 check allow "git commit -q -m 'x' && git log -1 --format='%h %s' && git push origin HEAD:master 2>&1 | tail -15"
-check allow "cd ~ && CMD=\$(node -e 'console.log(require(process.env.HOME+\"/.claude/settings.json\").statusLine.command)'); echo '{\"session_id\":\"x\",\"model\":{\"display_name\":\"Opus\"}}' | cat -v"
+check allow "cd ~ && CMD=\$(jq -r '.statusLine.command' ~/.claude/settings.json); echo '{\"session_id\":\"x\",\"model\":{\"display_name\":\"Opus\"}}' | cat -v"
+check deny "node -e 'require(\"child_process\").execSync(\"git pu\" + \`\${\"s\"}h -f\`)'"
 check allow "grep -cE '\\b[CDGU]0[A-Z0-9]{8,10}\\b' ~/dotfiles/claude/.claude/settings.json; git -C ~/dotfiles diff > /tmp/p; grep -F -f <(grep -v '^#' ~/dotfiles-work/work/public-deny.txt) /tmp/p"
 
 exit "$fail"
