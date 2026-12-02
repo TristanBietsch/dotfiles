@@ -56,6 +56,7 @@ cask "codex"
 cask "font-fira-code-nerd-font"
 cask "font-hack-nerd-font"
 cask "font-symbols-only-nerd-font"
+# OpenMono Nerd: no cask yet; scripts/fonts.sh installs it.
 cask "karabiner-elements"
 cask "keycastr" if __dir__.end_with?("-work") # work machines only (~/dotfiles-work)
 cask "keyty" unless __dir__.end_with?("-work") # personal machines only

@@ -6,9 +6,10 @@
 #        Arch     pacman (packages/arch.txt), then paru (packages/aur.txt)
 #        NixOS    nothing; import nix/packages.nix from your system config
 #        FreeBSD  pkg (packages/freebsd.txt)
-#   2. Symlink each package (base + layers) into $HOME: scripts/link.sh.
-#   3. Point git at this platform's commit-signing config.
-#   4. macOS only: Raycast preferences, Spotlight shortcuts.
+#   2. Fonts no package manager ships (OpenMono Nerd): scripts/fonts.sh.
+#   3. Symlink each package (base + layers) into $HOME: scripts/link.sh.
+#   4. Point git at this platform's commit-signing config.
+#   5. macOS only: Raycast preferences, Spotlight shortcuts.
 #
 # Safe to re-run. If stow finds a file in $HOME that conflicts with a link,
 # it aborts and prints the path — move that file aside and run again.
@@ -149,6 +150,9 @@ if [ "$OS" = nixos ] && ! command -v stow >/dev/null; then
 fi
 
 "install_$OS"
+
+# A missing font must not block linking.
+./scripts/fonts.sh || echo "==> Font install failed; run scripts/fonts.sh later"
 
 echo "==> Linking configs"
 ./scripts/link.sh

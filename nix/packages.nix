@@ -18,6 +18,7 @@ with pkgs; [
   git
   stow
   zsh
+  unzip # scripts/fonts.sh
 
   # Core daily tools.
   bottom
@@ -74,4 +75,5 @@ with pkgs; [
   nerd-fonts.fira-code
   nerd-fonts.hack
   nerd-fonts.symbols-only
+  # OpenMono Nerd: not in nixpkgs; scripts/fonts.sh installs it.
 ]
