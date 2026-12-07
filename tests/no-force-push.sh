@@ -71,6 +71,8 @@ check deny 'd=-; git push origin "${d}"f'
 check deny 'd=-; e=f; git push origin ${d}${e}'
 check deny 'p=+; git push origin ${p}main'
 check deny 'd=-; git push origin ${d}-force'
+check deny "d=-; git push origin \${d}'f'"
+check deny "d=-; git push origin \${d}'f' && echo \"\${PIPESTATUS[0]}\""
 check deny 'git push origin "${x/a/-f}"'
 check deny 'git push origin ${x,,} -f'
 check deny 'git push origin stash@{0} -f'

@@ -94,12 +94,19 @@ lit = cmd if lit is None else re.sub(r"[\"\x27\\\\]", "", lit)
 # git reflog refs (stash@{0}, @{u}: no comma or dot, so never brace expansion),
 # and plain ${NAME} / ${NAME[i]} (same as $NAME). No $(date +FMT) exception:
 # date can be shadowed (function, ~/.local/bin/date) and -$(date +f) builds -f.
-def tame(s):
-    s = re.sub(r"@\{([^{}\s,.]*)\}", r"@\1", s)
+def tame_refs(s):
+    return re.sub(r"@\{([^{}\s,.]*)\}", r"@\1", s)
+
+def tame_vars(s):
     # not when glued to more text: ${d}f would read as $df but builds -f
     return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*(\[[0-9@*]+\])?)\}(?![\w\[$\x60+-])", r"$\1", s)
 
-cmd, lit = tame(cmd), tame(lit)
+cmd = tame_vars(tame_refs(cmd))
+lit = tame_refs(lit)
+# lit has single-quoted text blanked, so ${d}\x27f\x27 looks unglued there: only
+# rewrite ${NAME} in lit when cmd kept none.
+if "${" not in cmd:
+    lit = tame_vars(lit)
 
 FORCE = [
     r"--for(c[a-z-]*)?(?![a-z])",           # --force, --force-with-lease, --force-if-includes and abbreviations; not --format or --follow-tags
