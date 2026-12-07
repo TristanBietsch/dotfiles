@@ -67,6 +67,7 @@ nvm() { unfunction nvm; . "$NVM_DIR/nvm.sh"; nvm "$@"; }
 export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
 alias df-save='$HOME/dotfiles/scripts/df-save'
 export PATH="$PATH:$HOME/go/bin"
+[ -f "$HOME/.zshrc.local" ] && source "$HOME/.zshrc.local"  # machine-only settings, not in git
 
 # completion: one compinit, after every fpath change. Full check when the
 # dump is missing or older than a day, cached dump otherwise.
