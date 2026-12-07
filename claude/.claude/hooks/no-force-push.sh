@@ -92,14 +92,11 @@ lit = cmd if lit is None else re.sub(r"[\"\x27\\\\]", "", lit)
 
 # Rewrite forms that look like braces or a + refspec but cannot build a flag:
 # git reflog refs (stash@{0}, @{u}: no comma or dot, so never brace expansion),
-# plain ${NAME} / ${NAME[i]} (same as $NAME), and $(date +FMT) whose output
-# cannot start with + or - (only %Y%m%d%H%M%S and literal [-_.0-9A-Za-z], no
-# leading -; not %z).
+# and plain ${NAME} / ${NAME[i]} (same as $NAME). No $(date +FMT) exception:
+# date can be shadowed (function, ~/.local/bin/date) and -$(date +f) builds -f.
 def tame(s):
     s = re.sub(r"@\{([^{}\s,.]*)\}", r"@\1", s)
-    s = re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*(\[[0-9@*]+\])?)\}", r"$\1", s)
-    # first item never - (date +-f prints -f) and never + (date ++x prints +x)
-    return re.sub(r"\$\(date\s+\+(%[YmdHMS]|[_.0-9A-Za-z])(%[YmdHMS]|[-_.0-9A-Za-z])*\)", "DATE", s)
+    return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*(\[[0-9@*]+\])?)\}", r"$\1", s)
 
 cmd, lit = tame(cmd), tame(lit)
 
@@ -108,6 +105,7 @@ FORCE = [
     r"--m[a-z]*\b",                         # --mirror and any abbreviation; implies force
     r"(^|[\s=,{])-[A-Za-z]*f[A-Za-z]*\b",   # -f, -uf, -fu (also inside {-f,})
     r"(^|[\s=:,{])\++[^\s:+]",              # +refspec, also inside -c remote.x.push=+... or {+main,}; ++ too ($(date ++main) prints +main)
+    r"(^|[\s=:,{])(-[A-Za-z-]*|\++)[$\x60]", # flag or refspec built by expansion: -$x, -u$x, --$(...), +$x, -`...`
     r"remote\.[^\s=]*\.(push|mirror)\b",    # refspec or mirror set through git -c / --config-env
     r"\bpush\.default\b",
 ]
