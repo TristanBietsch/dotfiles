@@ -16,6 +16,8 @@
 # fail-closed check only when the parse is certain (no comment, heredoc,
 # backtick or open quote) and every command word is on a short list of
 # commands that never run their arguments (SAFE), with no git alias or -c.
+# A push (seen, or hidden in an expansion) next to $(...), a backtick or a
+# variable glued to more text is denied: their output can be a flag.
 # Tests: tests/no-force-push.sh.
 #
 # To update a pushed branch, merge origin/main into it instead of rebasing,
@@ -35,6 +37,7 @@ cmd = sys.stdin.read()
 # (bash -c "...", eval, xargs, aliases) and quoting tricks cannot hide
 # the words git and push.
 cmd = re.sub(r"\\\n", "", cmd)   # bash deletes backslash-newline outright
+raw = cmd                        # quotes kept: $d\x27f\x27 and "$d"f are glued
 
 def drop_literals(s):
     # Blank out single-quoted spans, which are plain text to the shell. Return
@@ -140,10 +143,41 @@ GITLIKE = r"\bgit\b|\bpush\b|gi|pu"
 # so braces next to anything git- or push-like are denied outright.
 if re.search(r"[{}]", lit) and re.search(GITLIKE, lit):
     sys.exit(0)
+
+# A push may be hidden in an expansion: in the command word (g$(echo i)t) or in
+# the git subcommand slot after its global options (git -C d pu$(echo s)h).
+GIT_OPT_ARG = r"-C|-c|--git-dir|--work-tree|--namespace|--config-env|--exec-path"
+
+def hidden_push(text):
+    for seg in re.split(r"\|\||&&|[;|&(\n]", text):
+        words = seg.split()
+        while words and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0]):
+            words.pop(0)
+        if words and re.search(r"[$\x60{}]", words[0]):
+            return True
+        for j, w in enumerate(words):
+            if w.split("/")[-1] != "git":
+                continue
+            i = j + 1
+            while i < len(words) and words[i].startswith("-"):
+                i += 2 if re.fullmatch(GIT_OPT_ARG, words[i]) else 1
+            if i < len(words) and re.search(r"[$\x60{}]", words[i]):
+                return True
+    return False
+
+# Expansions whose output can become a flag the patterns cannot read: command
+# substitution ($(...), backticks) or a variable glued to more text ($d"f",
+# ${d}\x27f\x27, "$a$b"). A variable that ends its word ("$x", ${A[0]}") is fine.
+GLUED = r"\$(\{[^}]*\}|[A-Za-z_][A-Za-z0-9_]*(?![A-Za-z0-9_])|[0-9?#@*!$-])(?![\x22]?(\s|[;&|)<>]|$))"
+
+def opaque(lit, raw):
+    return re.search(r"\$\(|\x60", lit) or re.search(GLUED, raw)
+
 if (re.search(r"\bpush\b", lit) and re.search(INDIRECT, lit)) or (
     re.search(EXPANSION, lit) and re.search(GITLIKE, lit)
 ):
-    sys.exit(0 if forced(cmd) else 1)
+    pushing = re.search(r"\bpush\b", lit) or hidden_push(cmd)
+    sys.exit(0 if forced(cmd) or (pushing and opaque(lit, raw)) else 1)
 
 segs = re.split(r"\|\||&&|[;|&\n]", cmd)
 push_segs = [seg for seg in segs if re.search(r"\bgit\b.*\bpush\b", seg)]

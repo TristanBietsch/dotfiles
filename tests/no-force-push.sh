@@ -73,6 +73,19 @@ check deny 'p=+; git push origin ${p}main'
 check deny 'd=-; git push origin ${d}-force'
 check deny "d=-; git push origin \${d}'f'"
 check deny "d=-; git push origin \${d}'f' && echo \"\${PIPESTATUS[0]}\""
+check deny 'd=-; git push origin $d"f"'
+check deny 'd=-; git push origin "$d"f'
+check deny "d=-; git push origin \$d'f'"
+check deny 'a=-; b=f; git push origin "$a$b"'
+check deny "git push origin \$(printf '\\x2df')"
+check deny 'git push origin `printf -- -f`'
+check deny 'git push origin $(git branch --show-current)'
+check deny "git p\$(echo u)sh \$d'f'"
+check deny "bash -c 'git p\$(echo u)sh \$d\"f\"'"
+check deny 'git -C ~/r $(echo push) $d"f"'
+check allow 'git push origin "$BRANCH"; echo "exit=$?"'
+check allow 'git push origin HEAD 2>&1 | tail -3; echo "${PIPESTATUS[0]}"'
+check allow 'cd "$HOME/dotfiles" && git log --format="%h $USER" -1'
 check deny 'git push origin "${x/a/-f}"'
 check deny 'git push origin ${x,,} -f'
 check deny 'git push origin stash@{0} -f'
