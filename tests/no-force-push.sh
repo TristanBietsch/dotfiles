@@ -55,6 +55,11 @@ check deny "sh -c 'git push --{force,}'"
 check deny "eval 'git push -f'"
 check deny 'echo origin | xargs git push -f'
 check deny $'git pu\\\nsh -f'
+check deny 'git push origin $(date ++main)'
+check deny 'git push origin $(date +%z)'
+check deny 'git push origin "${x/a/-f}"'
+check deny 'git push origin ${x,,} -f'
+check deny 'git push origin stash@{0} -f'
 
 # Not force-pushes.
 check allow 'git push origin master'
@@ -65,5 +70,9 @@ check allow "git commit -q -m 'x' && git log -1 --format='%h %s' && git push ori
 check allow "cd ~ && CMD=\$(jq -r '.statusLine.command' ~/.claude/settings.json); echo '{\"session_id\":\"x\",\"model\":{\"display_name\":\"Opus\"}}' | cat -v"
 check deny "node -e 'require(\"child_process\").execSync(\"git pu\" + \`\${\"s\"}h -f\`)'"
 check allow "grep -cE '\\b[CDGU]0[A-Z0-9]{8,10}\\b' ~/dotfiles/claude/.claude/settings.json; git -C ~/dotfiles diff > /tmp/p; grep -F -f <(grep -v '^#' ~/dotfiles-work/work/public-deny.txt) /tmp/p"
+check allow 'cd ~/dotfiles && git branch backup/pre-rewrite-$(date +%Y%m%d-%H%M%S) HEAD && git reset --keep origin/master && git status -sb | head -3'
+check allow 'git commit -q --no-edit && ./work/sync.sh 2>&1 | tail -15; echo "exit=${PIPESTATUS[0]}"'
+check allow 'git stash show -p stash@{0} | git apply --check -R 2>&1 | head -3; echo "applied=$?"'
+check allow 'git status -sb | head -1; git diff --stat stash@{0} HEAD -- zsh/.zprofile | tail -1'
 
 exit "$fail"
