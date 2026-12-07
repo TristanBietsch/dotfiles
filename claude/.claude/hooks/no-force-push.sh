@@ -96,7 +96,8 @@ lit = cmd if lit is None else re.sub(r"[\"\x27\\\\]", "", lit)
 # date can be shadowed (function, ~/.local/bin/date) and -$(date +f) builds -f.
 def tame(s):
     s = re.sub(r"@\{([^{}\s,.]*)\}", r"@\1", s)
-    return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*(\[[0-9@*]+\])?)\}", r"$\1", s)
+    # not when glued to more text: ${d}f would read as $df but builds -f
+    return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*(\[[0-9@*]+\])?)\}(?![\w\[$\x60+-])", r"$\1", s)
 
 cmd, lit = tame(cmd), tame(lit)
 
