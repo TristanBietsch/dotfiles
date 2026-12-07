@@ -93,11 +93,13 @@ lit = cmd if lit is None else re.sub(r"[\"\x27\\\\]", "", lit)
 # Rewrite forms that look like braces or a + refspec but cannot build a flag:
 # git reflog refs (stash@{0}, @{u}: no comma or dot, so never brace expansion),
 # plain ${NAME} / ${NAME[i]} (same as $NAME), and $(date +FMT) whose output
-# cannot start with + (only %Y%m%d%H%M%S and literal [-_.0-9A-Za-z]; not %z).
+# cannot start with + or - (only %Y%m%d%H%M%S and literal [-_.0-9A-Za-z], no
+# leading -; not %z).
 def tame(s):
     s = re.sub(r"@\{([^{}\s,.]*)\}", r"@\1", s)
     s = re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*(\[[0-9@*]+\])?)\}", r"$\1", s)
-    return re.sub(r"\$\(date\s+\+(%[YmdHMS]|[-_.0-9A-Za-z])+\)", "DATE", s)
+    # first item never - (date +-f prints -f) and never + (date ++x prints +x)
+    return re.sub(r"\$\(date\s+\+(%[YmdHMS]|[_.0-9A-Za-z])(%[YmdHMS]|[-_.0-9A-Za-z])*\)", "DATE", s)
 
 cmd, lit = tame(cmd), tame(lit)
 
