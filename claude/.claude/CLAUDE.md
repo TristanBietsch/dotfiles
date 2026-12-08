@@ -4,6 +4,11 @@
 - Always apply the `caveman` skill (from the `caveman` plugin, full intensity) to every response too — terse fragments, drop articles/filler/pleasantries. Do not wait to judge whether it fits; treat it as always in scope. Code/commits/PRs/security warnings stay normal per that skill's own rules.
 - Before showing prose written for people to read (Slack drafts, PR and Jira text, docs, emails, speaker notes), run it through the `humanizer` skill (from the `humanizer` plugin). `/voice` and `/msg` set the voice; `humanizer` only strips AI tells and must not change meaning, facts, links or mentions. Skip it for chat replies to me, code, commit messages and command output.
 
+## Delegation (hard rule)
+
+- Never start a native Claude Code subagent: no Agent, Task or Workflow tool, no fork, no agent teams. This holds always, not only under `/rex`. Docs lookups and research count too.
+- Any subagent, worker or fleet goes through `rex new` (with `-fleet mgr-<topic>` when acting as the rex manager). If rex can't do the job, ask me; never fall back to the native tools.
+
 ## Security scan skills
 
 Installed skill versions and review notes: `~/.claude/skills/INSTALLED.md`.
