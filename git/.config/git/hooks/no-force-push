@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# no-force-push — pre-push guard: refuse any ref update that is not a
+# fast-forward, however the push was spelled (-f, --force-with-lease,
+# +refspec, --mirror, remote.*.push config, an alias).
+#
+#   <hook> <remote> <url> < "<local ref> <local sha> <remote ref> <remote sha>" lines
+#
+# Run by the global dispatcher (./dispatch, for pre-push) and by repos that set
+# their own core.hooksPath (~/dotfiles .githooks/pre-push). New refs and
+# deletions pass. A remote sha missing here also fails: fetch, then push.
+set -u
+while read -r _lref lsha rref rsha; do
+	[ -n "${lsha:-}" ] || continue
+	[[ $lsha =~ ^0+$ || $rsha =~ ^0+$ ]] && continue
+	if ! git cat-file -e "$rsha^{commit}" 2>/dev/null ||
+		! git merge-base --is-ancestor "$rsha" "$lsha"; then
+		echo "pre-push: $rref would be rewritten (not a fast-forward); force-push is blocked." >&2
+		echo "pre-push: fetch and merge the remote branch instead of rewriting it." >&2
+		exit 1
+	fi
+done
+exit 0

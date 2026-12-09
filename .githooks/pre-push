@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
-# pre-push: full repo checks.
+# pre-push: refuse non-fast-forward updates, then full repo checks.
+# This repo sets core.hooksPath=.githooks, so the global dispatcher in
+# ~/.config/git/hooks never runs here: call its guard directly.
 set -euo pipefail
-exec "$(git rev-parse --show-toplevel)/scripts/check.sh"
+top=$(git rev-parse --show-toplevel)
+"$top/git/.config/git/hooks/no-force-push" "$@"
+exec "$top/scripts/check.sh"

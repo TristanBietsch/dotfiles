@@ -119,6 +119,8 @@ FORCE = [
     r"(^|[\s=:,{])(-[A-Za-z-]*|\++)[$\x60]", # flag or refspec built by expansion: -$x, -u$x, --$(...), +$x, -`...`
     r"remote\.[^\s=]*\.(push|mirror)\b",    # refspec or mirror set through git -c / --config-env
     r"\bpush\.default\b",
+    r"--no-v[a-z]*",                        # --no-verify (and abbreviations) skips the pre-push guard
+    r"(?i)\bcore\.hookspath\b",             # hooks pointed elsewhere skip it too
 ]
 
 def forced(text):

@@ -1,0 +1,7 @@
+# Global git config read in addition to ~/.gitconfig (XDG location, stowed from
+# git/.config/git/config). ~/.gitconfig is per machine; keep shared settings here.
+
+# Global hooks: dispatch runs each repo's own .git/hooks/<name>, and blocks
+# non-fast-forward pushes. See git/.config/git/hooks/dispatch.
+[core]
+    hooksPath = ~/.config/git/hooks

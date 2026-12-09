@@ -128,6 +128,12 @@ check deny "git commit -m \"\$(python3 -c 'open(\".g\"+\"it/con\"+\"fig\",\"a\")
 check deny 'git commit -m "$(cat msg.txt)" && git push'
 check deny 'git push origin main && echo "pushed $(git rev-parse --short HEAD)"'
 check deny "find . -name '*.sh' -exec shellcheck {} +; git push"
+# The pre-push guard (git/.config/git/hooks/no-force-push) must not be skipped.
+check deny 'git push --no-verify origin main'
+check deny 'git push origin main --no-verif'
+check deny 'git -c core.hooksPath=/dev/null push origin main'
+check deny 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/tmp git push'
+check allow 'git commit --no-verify -m x && git push origin main'
 
 # No push, or a push segment with nothing forced: -f, $ and braces elsewhere
 # do not count; gi/pu inside other words (login, input) do not either.

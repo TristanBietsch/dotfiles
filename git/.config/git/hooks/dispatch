@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# dispatch — global git hooks (core.hooksPath = ~/.config/git/hooks, set in
+# ~/.config/git/config). With hooksPath set, git looks only in this directory,
+# so every hook name here is a link to this file. It runs the repo's own
+# <git-common-dir>/hooks/<name> when present; for pre-push it runs the
+# no-force-push guard first. Repos that set their own core.hooksPath (husky,
+# ~/dotfiles) bypass this directory and must call the guard themselves.
+set -u
+name=${0##*/}
+dir=$(dirname "$0")
+common=$(git rev-parse --git-common-dir 2>/dev/null) || exit 0
+own=$common/hooks/$name
+
+if [ "$name" = pre-push ]; then
+	input=$(cat)
+	printf '%s\n' "$input" | "$dir/no-force-push" "$@" || exit 1
+	[ -x "$own" ] || exit 0
+	printf '%s\n' "$input" | "$own" "$@"
+	exit
+fi
+[ -x "$own" ] || exit 0
+exec "$own" "$@"
