@@ -4,10 +4,7 @@ export PATH="$PATH:$HOME/.docker/bin"
 
 [ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"
 
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-
-
+# nvm: .zshrc puts the default node on PATH and loads nvm on first use.
 
 # Added by Antigravity CLI installer
 export PATH="$HOME/.local/bin:$PATH"

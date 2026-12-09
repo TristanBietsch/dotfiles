@@ -44,8 +44,18 @@ esac
 [ -n "$_os" ] && [ -f "$HOME/.config/zsh/os/$_os.zsh" ] && source "$HOME/.config/zsh/os/$_os.zsh"
 unset _os
 
-# nvm
-[ -s "$HOME/.nvm/nvm.sh" ] && . "$HOME/.nvm/nvm.sh"
+# nvm: put the default node on PATH now, load nvm.sh (~550 ms) only when
+# nvm itself is called. Default alias "24" or "v24.1.0" picks the newest
+# match; an alias like lts/* or none falls back to the newest installed node.
+export NVM_DIR="$HOME/.nvm"
+if [ -d "$NVM_DIR/versions/node" ]; then
+	_nvm_def=$(cat "$NVM_DIR/alias/default" 2>/dev/null)
+	_nvm_bin=("$NVM_DIR"/versions/node/v${_nvm_def#v}*/bin(Nn[-1]))
+	(( $#_nvm_bin )) || _nvm_bin=("$NVM_DIR"/versions/node/*/bin(Nn[-1]))
+	(( $#_nvm_bin )) && path=("$_nvm_bin[1]" $path)
+	unset _nvm_def _nvm_bin
+fi
+nvm() { unfunction nvm; . "$NVM_DIR/nvm.sh"; nvm "$@"; }
 
 # secrets
 [ -f "$HOME/.secrets" ] && source "$HOME/.secrets"
@@ -57,9 +67,16 @@ export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
 alias df-save='$HOME/dotfiles/scripts/df-save'
 export PATH="$PATH:$HOME/go/bin"
 
+# completion: one compinit, after every fpath change. Full check when the
+# dump is missing or older than a day, cached dump otherwise.
+fpath=(~/.grok/completions/zsh $fpath)
+autoload -Uz compinit
+_zdump=(${ZDOTDIR:-$HOME}/.zcompdump(N.mh+24))
+if (( $#_zdump )) || [[ ! -e ${ZDOTDIR:-$HOME}/.zcompdump ]]; then compinit -i; else compinit -C; fi
+unset _zdump
+
 # BEGIN REX
 export PATH="$HOME/.local/bin:$PATH"
-autoload -Uz compinit && compinit -i
 source <(rex completion zsh 2>/dev/null) || true
 # END REX
 
@@ -74,12 +91,6 @@ y() {
 	rm -f -- "$tmp"
 }
 
-[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
-
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
-
-
 # Added by Antigravity CLI installer
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -93,8 +104,7 @@ export PATH="$HOME/.local/bin:$PATH"
 
 # >>> grok installer >>>
 export PATH="$HOME/.grok/bin:$PATH"
-fpath=(~/.grok/completions/zsh $fpath)
-autoload -Uz compinit && compinit -C
+# completions: fpath is set before the single compinit above
 # <<< grok installer <<<
 
 # Layer packages (zsh-<layer>/) drop snippets here.
