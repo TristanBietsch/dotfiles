@@ -1,7 +1,7 @@
 #!/bin/sh
 # fleet.sh: read-only board for the rex manager.
 # One row per session (the manager's mgr-* sessions first), then slot use.
-# Usage: sh fleet.sh
+# Usage: fleet.sh (call it by its path: the rex hook asks about `sh <script>`)
 set -eu
 
 command -v jq >/dev/null 2>&1 || { echo "fleet.sh: needs jq" >&2; exit 1; }
@@ -18,7 +18,7 @@ printf '%s\n' "$json" | jq -r --arg cap "${cap:-?}" '
     ($d | sort_by(if mine then 0 else 1 end, .state) | .[]
       | [ .short_id,
           (if mine then .fleet else "user" end),
-          (if (.name // "") == "" then .slug else .name end),
+          ((if (.name // "") == "" then .slug else .name end) + (if .retire_at then " (done-flag)" else "" end)),
           ((.model_id // "-") + (if .effort then "/" + .effort else "" end)),
           .state,
           ((.wait_reason // "-") + (if .waiting_on then "+" + .waiting_on else "" end)),
@@ -29,4 +29,4 @@ printf '%s\n' "$json" | jq -r --arg cap "${cap:-?}" '
 
 printf '%s\n' "$json" | jq -r --arg cap "${cap:-?}" '
   (.data // []) as $d
-  | "\nslots: \($d | length)/\($cap) used, mine: \([$d[] | select((.fleet // "") | startswith("mgr-"))] | length), needs_input: \([$d[] | select(.state == "needs_input")] | length)"'
+  | "\nslots: \($d | length)/\($cap) used, mine: \([$d[] | select((.fleet // "") | startswith("mgr-"))] | length), needs_input: \([$d[] | select(.state == "needs_input")] | length), done-flagged (still counted): \([$d[] | select(.retire_at)] | length)"'

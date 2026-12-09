@@ -59,8 +59,9 @@ What the rex source actually does, as of rex 2.2. Where `rex --help` (the agent 
   - Strips escape and control characters (keeps newline and tab), waits 120 ms, then presses Enter.
   - Fire-and-forget: it exits 0 even when the session is not running.
   - Nothing stops it from answering a permission prompt.
+- `rex reply <sel> < file`: with no text after the selector, reply reads the text from stdin (`session/reply.go`). Use it for anything longer than a few words.
 - `rex send <sel>`:
-  - Reads stdin only. `rex send <sel> -- text` exits 5.
+  - Reads stdin. The rex 2.2 source exits 5 on `rex send <sel> -- text`; the 2.3 `rex send -h` says it takes text. Pipe it either way.
   - Sends the bytes raw: no sanitizing, no Enter.
   - Use it only for keys such as Escape: `printf '\033' | rex send <sel>`.
 - Both cancel a pending `rex done` and hold back loop re-sends.
@@ -77,7 +78,7 @@ What the rex source actually does, as of rex 2.2. Where `rex --help` (the agent 
 ## 6. Removing sessions
 
 - `rex rm <sel> -force`: deletes the session. Never undone.
-- `rex done <sel> [-after 72h]` (alias `retire`): does not change the state. It schedules removal after `retire_after_hours`. `rex undone` cancels it.
+- `rex done <sel> [-after 72h]` (alias `retire`): does not change the state and frees no slot. It sets `retire_at` (shown in `rex ls -o json`, and as "done-flag" by fleet.sh) and the daemon removes the session after `retire_after_hours`. Until then it counts toward the cap. `rex undone` cancels it. The guard denies `rex done`: use `rex rm <id> -force` after the user's OK.
 - `rex complete <sel>`: kills the agent now and marks it done.
 - `rex prune -yes`: deletes every completed session, including the user's. Never use it.
 - `rex archive`, `rex undo`, `rex redo`: `undo`/`redo` rewrite the session's folder.
@@ -94,3 +95,6 @@ What the rex source actually does, as of rex 2.2. Where `rex --help` (the agent 
 - **`rex hook pre-tool-use -own mgr-`:** the guard this skill installs. Reads pass. Removing asks. Writes to sessions outside `mgr-*`, or to one showing a prompt, ask. `rex new` without `-fleet mgr-…`, admin commands and interactive commands are denied (`docs/howto/agents.md`).
   - Put the selector first: `rex reply <id> -- …`, `rex name <id> -clear`. A flag before the selector asks.
   - Do not wrap rex in `bash -c`, `sh <<EOF`, `source` or a variable. Write each rex call as a plain command so the guard can read it; anything else asks.
+  - With `-strict`, `sh <script>` asks and `${VAR}/script` asks (a command name known only at run time). Call the skill's scripts by their absolute path.
+- **`scripts/guard.sh`:** the skill's second Bash hook. Denies `rex new` without `-tool claude`, `-name`, `-slug mgr-<name>` or `-fleet mgr-*`; with a layer onboarding prefix missing (`~/.claude/rex.*.onboard`); with `REX_MGR_MAX` (default 4) mgr- sessions live; or with fewer than 2 cap slots free. Denies `rex reply`/`rex send` to a session at `wait_reason=input`, `rex done`/`retire`, `rex wait`, and any `rex new`/`rex reply` command over 400 characters. `guard.sh --self-test` checks it against a stub rex.
+- **Other Bash hooks:** the user's no-force-push hook judges the whole command when it has a heredoc, `$(...)` or a pipe next to words like push, so an inline brief that mentions push, rebase or `-force` can be denied. Briefs go in files.

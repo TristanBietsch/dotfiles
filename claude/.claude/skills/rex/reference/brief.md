@@ -11,6 +11,7 @@ YOU OWN: <files or folders you may change; everything else is read-only. "nothin
 BOUNDARIES: Do not commit, push, open pull requests, post to Slack or any other service, change settings outside YOU OWN, or force-push<, except: …>. If a step needs any of these, stop and ask in your RESULT block.
 DONE WHEN: <testable checks: commands that must pass, or facts that must be shown with file:line>
 IF BLOCKED: stop and say what you need in your RESULT block. Do not guess and do not widen the scope.
+<only when the brief allows commits:> SIGNING: commits are signed through 1Password. If a commit fails with a signing, agent or 1Password error, do not retry, do not pass --no-gpg-sign or change git config. Stop with status: blocked and open: "unlock 1Password, then reply retry".
 LONG OUTPUT: <a file path inside YOU OWN or the cwd>. Anything longer than the RESULT block goes in that file; the manager only sees your last screen.
 
 Finish your final message with a block whose first line is the single word RESULT on its own line, followed by these five lines:
@@ -20,6 +21,10 @@ changed: the files you changed, or none
 verify: each check from DONE WHEN, the command you ran, and its result
 open: questions for the manager, or none
 ```
+
+## Signing and logins
+
+A worker that reports a signing, 1Password or login block cannot fix it: only the user can unlock 1Password or sign in. Tell the user in one line ("unlock 1Password so <name> can commit"), add it to the queue if they are away (`autopilot.md`), and after they say it is unlocked run `rex reply <id> -- retry`. Never tell a worker to skip signing.
 
 ## Checker brief (verifying another worker)
 
