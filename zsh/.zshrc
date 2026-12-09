@@ -56,9 +56,6 @@ unset _os
 export PATH="$HOME/.antigravity/antigravity/bin:$PATH"
 alias df-save='$HOME/dotfiles/scripts/df-save'
 export PATH="$PATH:$HOME/go/bin"
-export AGENC_RUNNER_DIR=$HOME/Documents/projects/agenc-cli/runner-ts
-
-alias job="$HOME/Documents/personal/job-search/career-ops/dashboard/career-dashboard --path $HOME/Documents/personal/job-search/career-ops"
 
 # BEGIN REX
 export PATH="$HOME/.local/bin:$PATH"
