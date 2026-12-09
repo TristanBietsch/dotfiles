@@ -139,7 +139,7 @@ Merges: `.gitattributes` unions append-only lists (`skills.tsv`, `Brewfile`, `pa
 ## not stowed
 
 - `packages/`, `nix/` — package lists for Arch, FreeBSD and NixOS.
-- `docs/` — per-OS install notes.
+- `docs/` — per-OS install notes, and [Claude Code command notes](docs/claude-code.md).
 - `raycast/` — imported with `defaults import` on macOS, not linked.
 - `theme/` — color source and generator; see `theme/README.md`.
 - `voyager/` — keyboard layout exports. Versioned here, but not linked into `$HOME`.
