@@ -48,7 +48,7 @@ How to fill it:
   - read-only: changes nothing.
   - reversible: undoable locally. Say how (`git checkout -- <file>`, delete the new branch).
   - outward: someone else sees it: push, PR, comment, Slack, Jira, email, deploy, text sent to a session you do not own.
-  - irreversible: cannot be undone: delete, `rm`, force-push, drop, migration, `rex rm`/`rex done`, mainnet transaction, money.
+  - irreversible: cannot be undone: delete, `rm`, force-push, drop, migration, `rex rm`/`rex done`, transaction on a production network, money.
 - Outward and irreversible steps get their own line. Never fold "and push" into an edit step.
 - Write numbers and names out exactly. Never write "the usual", "the config" or a rounded count.
 - End with "Go?", or with the one blocking question if there is one. Never more than one question.
