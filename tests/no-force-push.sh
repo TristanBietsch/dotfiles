@@ -134,6 +134,14 @@ check deny 'git push origin main --no-verif'
 check deny 'git -c core.hooksPath=/dev/null push origin main'
 check deny 'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/tmp git push'
 check allow 'git commit --no-verify -m x && git push origin main'
+check deny 'HOME=/tmp git push origin main'
+check deny 'GIT_CONFIG_GLOBAL=/dev/null git push origin main'
+check deny 'env -i PATH=/usr/bin git push origin main'
+check deny 'git push origin :main'
+check deny 'git push origin --delete master'
+check deny 'git push -d origin main'
+check allow 'git push origin --delete feat-old'
+check allow 'git branch -d old && git push origin main'
 
 # No push, or a push segment with nothing forced: -f, $ and braces elsewhere
 # do not count; gi/pu inside other words (login, input) do not either.

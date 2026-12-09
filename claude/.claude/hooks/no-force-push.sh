@@ -121,6 +121,13 @@ FORCE = [
     r"\bpush\.default\b",
     r"--no-v[a-z]*",                        # --no-verify (and abbreviations) skips the pre-push guard
     r"(?i)\bcore\.hookspath\b",             # hooks pointed elsewhere skip it too
+    # The global guard lives in ~/.config/git: a different HOME or config, or
+    # a cleared environment, skips it.
+    r"\b(HOME|XDG_CONFIG_HOME|GIT_DIR|GIT_CONFIG[A-Z_]*)=",
+    r"\benv\s+(-\S+\s+)*(-[a-zA-Z]*[iu]\b|--ignore-environment|--unset)",
+    # Deleting the default branch loses history like a force-push does.
+    r"\bpush\b[^;&|\n]*\s\+?:(refs/heads/)?(main|master)\b",
+    r"\bpush\b[^;&|\n]*\s(--delete|-[A-Za-z]*d[A-Za-z]*)\b[^;&|\n]*\b(main|master)\b",
 ]
 
 def forced(text):

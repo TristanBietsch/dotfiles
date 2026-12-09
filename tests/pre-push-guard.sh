@@ -37,6 +37,9 @@ check "remote unchanged after refusals" '[ "$(remote_head)" = "$before" ]'
 g reset -q --hard origin/main
 g branch -q side && g push -q origin side 2>/dev/null
 check "branch deletion passes" 'g push -q origin :side'
+check "default branch deletion refused" '! g push -q origin :main'
+check "default branch deletion refused (--delete)" '! g push -q origin --delete main'
+check "remote still has main" 'git -C "$tmp/r.git" rev-parse -q --verify main'
 
 # The repo's own hooks keep running through the dispatcher.
 mkdir -p "$tmp/w/.git/hooks"

@@ -115,7 +115,7 @@ make push    # git push (pre-push runs check), then sync the downstream copy if 
 
 `scripts/link.sh` sets `core.hooksPath=.githooks`: `pre-commit` blocks Claude Code state (transcripts, memory, `~/.claude.json`, MCP config) and secrets; `pre-push` refuses non-fast-forward updates, then runs `make check`. CI runs the same check on every push.
 
-Every other repo gets the same push guard from the `git` package: `~/.config/git/config` sets `core.hooksPath = ~/.config/git/hooks`, where `dispatch` runs each repo's own `.git/hooks/<name>` and, for `pre-push`, `no-force-push` first. It refuses any update that is not a fast-forward, however the push was spelled. A repo that sets its own `core.hooksPath` (husky, this repo) skips the global hooks and has to call `~/.config/git/hooks/no-force-push` from its own `pre-push`.
+Every other repo gets the same push guard from the `git` package: `~/.config/git/config` sets `core.hooksPath = ~/.config/git/hooks`, where `dispatch` runs each repo's own `.git/hooks/<name>` and, for `pre-push`, `no-force-push` first. It refuses any update that is not a fast-forward, however the push was spelled, and deleting the default branch. A repo that sets its own `core.hooksPath` (husky, this repo) skips the global hooks and has to call `~/.config/git/hooks/no-force-push` from its own `pre-push`.
 
 ## sync
 
