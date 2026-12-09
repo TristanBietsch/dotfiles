@@ -104,4 +104,45 @@ check allow 'git commit -q --no-edit && ./work/sync.sh 2>&1 | tail -15; echo "ex
 check allow 'git stash show -p stash@{0} | git apply --check -R 2>&1 | head -3; echo "applied=$?"'
 check allow 'git status -sb | head -1; git diff --stat stash@{0} HEAD -- zsh/.zprofile | tail -1'
 
+# Force-pushes next to unrelated expansions, -f or quoted | still deny.
+check deny 'git push origin main -f'
+check deny 'git push --force-with-lease=main:abc'
+check deny 'git push origin +HEAD:main'
+check deny 'for b in a; do git push -f origin $b; done'
+check deny "sed -i '' \"s|a|b|\" x && git push -f origin main"
+check deny 'git commit -m "$(cat m)" && git push --force-with-lease'
+check deny 'cd "$HOME/r" && git push origin "$B" -f'
+check deny "x=\$(printf '\\x2df'); git push origin \$x"
+check deny 'G=git; $G push -f'
+check deny 'find . -exec git push -f {} +'
+check deny 'rm -rf a; git push origin +main'
+# Code that runs outside its own segment keeps the whole command in the check:
+# a function that shadows git, a wrapper before $G, a substitution that edits
+# config, an interpreter. These stay fail-closed even with a clean push segment.
+check deny 'git() { command git "$@" --force; }; git push origin main'
+check deny 'function git { command git "$@" --force; }; git push origin main'
+check deny 'G=g; I=it; command $G$I push origin main -f'
+check deny 'G=git; P=push; $G $P -f'
+check deny 'x="$(cp evil.cfg .git/config)"; git push origin main'
+check deny "git commit -m \"\$(python3 -c 'open(\".g\"+\"it/con\"+\"fig\",\"a\").write(\"x\")')\" && git push"
+check deny 'git commit -m "$(cat msg.txt)" && git push'
+check deny 'git push origin main && echo "pushed $(git rev-parse --short HEAD)"'
+check deny "find . -name '*.sh' -exec shellcheck {} +; git push"
+
+# No push, or a push segment with nothing forced: -f, $ and braces elsewhere
+# do not count; gi/pu inside other words (login, input) do not either.
+check allow 'for f in *.log; do rm -f "$f"; done; echo output'
+check allow 'tail -f "$LOG" | grep -i login'
+check allow 'echo "$(date +%s)" > input.txt'
+check allow "awk '{print \$1}' input.txt | sort -u"
+check allow 'for f in *.md; do echo "${f%.md}"; done; echo input'
+check allow 'for d in */; do (cd "$d" && git pull -f); done'
+check allow 'cd "$HOME/x" && git push origin main'
+check allow "sed -i '' \"s|\$HOME/old|\$HOME/new|\" a.conf && git push origin main"
+check allow 'for f in a b; do sed -i "" s/a/b/ "$f"; done && git push origin main'
+check allow 'gh pr view 12 && git push -u origin feat'
+check allow 'gh pr view --json pushedAt'
+check allow 'cat "$HOME/.claude/hooks/no-force-push.sh" | wc -l'
+check allow "grep -n remote .git/config; echo \"x: \$(git grep -c -I -E -f <(grep -v '^#' deny.txt) -- . | wc -l)\"; git remote -v | head -2"
+
 exit "$fail"

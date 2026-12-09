@@ -138,20 +138,50 @@ INDIRECT = (
 # backticks or eval any git- or push-like fragment is enough to judge the
 # whole command.
 EXPANSION = r"\$|`|\beval\b|[{}]"   # incl. brace expansion: pu{s,}h, {-f,}
-GITLIKE = r"\bgit\b|\bpush\b|gi|pu"
-# Brace expansion builds flags the patterns cannot see (--{force,}, -{u,f}),
-# so braces next to anything git- or push-like are denied outright.
-if re.search(r"[{}]", lit) and re.search(GITLIKE, lit):
+# git or push as a word, or a fragment of them glued to an expansion
+# (g$(echo i)t, pu{s,}h, $(echo pu)sh). Bare "gi"/"pu" substrings matched
+# login, plugin, input, output, origin, config: far too broad.
+GITLIKE = (r"\bgit\b|\bpush\b|\b(g|gi|p|pu|pus)[$\x60{]"
+           r"|[)\x60}](i|it|t|u|us|ush|s|sh|h)\b")
+# Code run by an interpreter can build git push from strings ("git pu" + "sh"),
+# so there any gi/pu inside a quoted span counts.
+INTERP = (r"(^|[\s;&|(/])(ba|z|da|k)?sh(?=\s|$|<)|\beval\b|\btrap\b|\bxargs\b|\bpython[0-9.]*\b|\bnode\b"
+          r"|\bdeno\b|\bbun\b|\bperl\b|\bruby\b|\b[gnm]?awk\b|\bosascript\b|-exec\b|\bsource\b")
+QUOTED = r"\x27[^\x27]*\x27|\"(?:[^\"\\\\]|\\\\.)*\""
+interp_git = bool(re.search(INTERP, raw)) and any(
+    re.search(r"gi|pu", q) for q in re.findall(QUOTED, raw))
+
+def gitlike(text):
+    return bool(re.search(GITLIKE, text)) or interp_git
+
+# Brace expansion ({a,b}, {1..3}) or a ${...} with an operator (plain ${NAME}
+# was rewritten above) builds flags the patterns cannot see (--{force,},
+# ${x/a/-f}), so next to anything git- or push-like it is denied outright.
+# Plain braces ({}, {print $1}, {name, version}) are not expansion.
+BRACE_EXP = r"\{[^{}\s]*(,|\.\.)[^{}\s]*\}|\$\{"
+if re.search(BRACE_EXP, lit) and gitlike(lit):
     sys.exit(0)
 
 # A push may be hidden in an expansion: in the command word (g$(echo i)t) or in
 # the git subcommand slot after its global options (git -C d pu$(echo s)h).
 GIT_OPT_ARG = r"-C|-c|--git-dir|--work-tree|--namespace|--config-env|--exec-path"
+WRAPPERS = {"command", "builtin", "exec", "nohup", "nice", "time", "sudo", "doas",
+            "env", "caffeinate", "stdbuf", "unbuffer"}
 
 def hidden_push(text):
-    for seg in re.split(r"\|\||&&|[;|&(\n]", text):
+    # Split outside quotes when the parse allows, so sed "s|$a|b|" is one command.
+    parts = split_unquoted(raw)
+    if parts is None:
+        segs = re.split(r"\|\||&&|[;|&(\n]", text)
+    else:
+        segs = [s for p in parts for s in re.split(r"\(", re.sub(r"[\"\x27\\\\]", "", p))]
+    for seg in segs:
         words = seg.split()
-        while words and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0]):
+        # Skip VAR=value prefixes and wrappers that run their arguments
+        # (command $G push, nohup $G push), with their own -options.
+        while words and (re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0])
+                         or words[0].split("/")[-1] in WRAPPERS
+                         or (words[0].startswith("-") and len(words) > 1)):
             words.pop(0)
         if words and re.search(r"[$\x60{}]", words[0]):
             return True
@@ -173,11 +203,67 @@ GLUED = r"\$(\{[^}]*\}|[A-Za-z_][A-Za-z0-9_]*(?![A-Za-z0-9_])|[0-9?#@*!$-])(?![\
 def opaque(lit, raw):
     return re.search(r"\$\(|\x60", lit) or re.search(GLUED, raw)
 
+def split_unquoted(s):
+    # Split at ; & | newline outside quotes. None when a quote is left open.
+    segs, cur, q, i = [], [], None, 0
+    while i < len(s):
+        c = s[i]
+        if c == "\\" and q != "\x27":
+            cur.append(s[i:i + 2]); i += 2; continue
+        if q:
+            if c == q:
+                q = None
+        elif c in "\"\x27":
+            q = c
+        elif c in ";&|\n":
+            segs.append("".join(cur)); cur = []; i += 1; continue
+        cur.append(c); i += 1
+    segs.append("".join(cur))
+    return None if q else segs
+
+def push_scope():
+    # The push segments alone, when they can be judged alone: certain parse,
+    # nothing that carries data between commands (pipe, xargs, redirect, env,
+    # config...) and no expansion inside a push segment. Otherwise None: judge
+    # the whole command, as before. Anything that can run code or change state
+    # outside its own segment also means None: command substitution or a
+    # backtick anywhere (even quoted: "$(git config ...)"), an interpreter,
+    # a function definition (git() {...} shadows git) or `. file`.
+    if drop_literals(raw) is None or re.search(r"\$\(|\x60", raw) or re.search(INTERP, raw):
+        return None
+    if re.search(r"[\w.:-]\s*\(\s*\)|\bfunction\s|(^|[;&|\s])\.\s", raw):
+        return None
+    # Words like xargs, eval, git config, .git/config count even inside quotes;
+    # only a | < > inside quotes (sed "s|a|b|") is text, not a pipe or redirect.
+    unquoted = re.sub(QUOTED, " ", raw)
+    words = INDIRECT.replace(r"\||", "").replace(r"|\$|`|<|>|", "|")
+    if re.search(words, raw) or re.search(r"[|<>]", unquoted):
+        return None
+    segs = split_unquoted(raw)
+    if segs is None:
+        return None
+    ps = [s for s in segs if re.search(r"\bgit\b.*\bpush\b", re.sub(r"[\"\x27\\\\]", "", s))]
+    if not ps or any(re.search(r"[$\x60{}]", s) for s in ps):
+        return None
+    return [re.sub(r"[\"\x27\\\\]", "", s) for s in ps]
+
 if (re.search(r"\bpush\b", lit) and re.search(INDIRECT, lit)) or (
-    re.search(EXPANSION, lit) and re.search(GITLIKE, lit)
+    re.search(EXPANSION, lit) and (gitlike(lit) or hidden_push(cmd))
 ):
-    pushing = re.search(r"\bpush\b", lit) or hidden_push(cmd)
-    sys.exit(0 if forced(cmd) or (pushing and opaque(lit, raw)) else 1)
+    # push inside a filename (no-force-push.sh) or a field (pushedAt) is not a
+    # git push; push as its own word is ($G push), and so is git hidden in an
+    # expansion (hidden_push).
+    pushing = (re.search(r"(^|[\s;&|(])push($|[\s;&|)])", lit)
+               or (re.search(r"\bpush\b", lit) and re.search(r"\bgit\b", lit))
+               or hidden_push(cmd) or interp_git)
+    if not pushing:
+        sys.exit(1)
+    scope = push_scope()
+    if scope is None:
+        sys.exit(0 if forced(cmd) or opaque(lit, raw) else 1)
+    # An expansion or -f elsewhere (cd "$HOME", rm -f, $(cat msg)) cannot reach
+    # a push segment that has none of its own.
+    sys.exit(0 if any(forced(s) for s in scope) else 1)
 
 segs = re.split(r"\|\||&&|[;|&\n]", cmd)
 push_segs = [seg for seg in segs if re.search(r"\bgit\b.*\bpush\b", seg)]
