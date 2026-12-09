@@ -15,6 +15,7 @@
 # Layer packages (sibling dirs named claude-<layer>/ in the same repo) add:
 #   claude-<layer>/.claude/skills.d/*.tsv    vendored into claude-<layer>/.claude/skills/
 #   claude-<layer>/.claude/triggers.d/*.tsv
+#   claude-<layer>/.claude/manual-skills.d/*.tsv  skill  reason (layer skills meant to run only as /name)
 #
 # Deps: bash, git, jq, tar, claude.
 #
@@ -60,7 +61,16 @@ trigger_files() {
 }
 
 # Every vendor dir (base + layers), for the own-skills check.
-vendor_dirs() { manifests | cut -f2 | sort -u; }
+vendor_dirs() {
+	{
+		manifests | cut -f2
+		local d
+		for d in "$REPO"/claude-*/.claude/skills; do
+			[[ -d $d ]] || continue
+			printf '%s\n' "$d"
+		done
+	} | sort -u
+}
 
 # ---------------------------------------------------------------- sync
 
@@ -166,11 +176,12 @@ check_skill_dir() {
 	elif grep -Eq '^disable-model-invocation:[[:space:]]*true' <<<"$fm"; then
 		local name reason
 		name=$(sed -n 's/^name:[[:space:]]*//p' <<<"$fm" | head -1)
-		reason=$([[ -f $MANUAL ]] && awk -F'\t' -v n="$name" '!/^#/ && $1 == n { print $2; exit }' "$MANUAL")
+		reason=$(for f in "$MANUAL" "$REPO"/claude-*/.claude/manual-skills.d/*.tsv; do [[ -f $f ]] || continue; cat "$f"; done |
+			awk -F'\t' -v n="$name" '!/^#/ && $1 == n && r == "" { r = $2 } END { print r }')
 		if [[ -n $reason ]]; then
 			ok "$label: manual-only ($reason)"
 		else
-			ko "$label: disable-model-invocation is true (never auto-loads; list it in manual-skills.tsv with a reason if that is intended)"
+			ko "$label: disable-model-invocation is true (never auto-loads; list it in manual-skills.tsv or a layer manual-skills.d/*.tsv with a reason if that is intended)"
 		fi
 	else
 		ok "$label"
