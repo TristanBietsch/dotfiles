@@ -18,9 +18,13 @@ while IFS= read -r f; do
 	fish --no-execute "$f" || { echo "    FAIL  fish syntax: $f"; fail=1; }
 done < <(find fish fish-* theme/templates -name '*.fish' -type f 2>/dev/null)
 
+# zsh reads $ZDOTDIR/.zprofile and .zshrc, and writes .zcompdump there, so
+# link the repo files into a temp dir rather than pointing ZDOTDIR at zsh/.
+zdot=$(mktemp -d)
+ln -s "$PWD/zsh/.zprofile" "$PWD/zsh/.zshrc" "$zdot/"
 # fish reads $XDG_CONFIG_HOME/fish: merge fish/ and fish-*/ there, as stow would.
 cfg=$(mktemp -d)
-trap 'rm -rf "$cfg"' EXIT
+trap 'rm -rf "$cfg" "$zdot"' EXIT
 for pkg in fish fish-*; do
 	[[ -d $pkg/.config/fish ]] || continue
 	while IFS= read -r f; do
@@ -31,7 +35,7 @@ done
 # Shell-owned, session-specific, or set by this test.
 IGNORE='^(_|FPATH|SHLVL|OLDPWD|PWD|NVM_CD_FLAGS|INFOPATH|MANPATH|LANG|LOGNAME|TERM|HOME|USER|PATH|ZDOTDIR|XDG_CONFIG_HOME)$'
 clean=(env -i HOME="$HOME" USER="$USER" TERM=xterm-256color)
-zenv=$("${clean[@]}" ZDOTDIR="$PWD/zsh" "$(command -v zsh)" -lic env 2>/dev/null </dev/null)
+zenv=$("${clean[@]}" ZDOTDIR="$zdot" "$(command -v zsh)" -lic env 2>/dev/null </dev/null)
 fenv=$("${clean[@]}" XDG_CONFIG_HOME="$cfg" "$(command -v fish)" -lic env 2>/dev/null </dev/null)
 
 get() { grep -m1 "^$2=" <<<"$1" | cut -d= -f2-; }
