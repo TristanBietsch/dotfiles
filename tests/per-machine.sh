@@ -23,4 +23,5 @@ run
 check "old link replaced by a real copy of its content" "[[ ! -L $tmp/$f ]] && grep -q linked $tmp/$f"
 check "gitconfig: seeded as a real file" "[[ -f $tmp/.gitconfig && ! -L $tmp/.gitconfig ]]"
 check "gitconfig: os fragments still linked" "[[ -L $tmp/.config/git/os/darwin.gitconfig ]]"
+check "codex config: seeded as a real file" "[[ -f $tmp/.codex/config.toml && ! -L $tmp/.codex/config.toml ]]"
 exit "$fail"

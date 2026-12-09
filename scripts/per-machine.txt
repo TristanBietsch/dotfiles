@@ -5,3 +5,4 @@
 # .stow-local-ignore.
 agy/.gemini/antigravity-cli/settings.json
 git/.gitconfig
+codex/.codex/config.toml

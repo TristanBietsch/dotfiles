@@ -23,31 +23,7 @@ trust_level = "trusted"
 [projects."/Users/tristan/Documents/personal/dev"]
 trust_level = "trusted"
 
-[projects."/Users/tristan"]
-trust_level = "trusted"
-
 [projects."/Users/tristan/Documents/personal/dev/rex"]
-trust_level = "trusted"
-
-[projects."/Users/tristan/Documents/work/ray"]
-trust_level = "trusted"
-
-[projects."/Users/tristan/Documents/work/ray/RayOS"]
-trust_level = "trusted"
-
-[projects."/Users/tristan/Documents/Codex/2026-09-14/he"]
-trust_level = "trusted"
-
-[projects."/Users/tristan/Documents/Codex/2026-10-06/hel"]
-trust_level = "trusted"
-
-[projects."/Users/tristan/Documents/Codex/2026-10-07/tel"]
-trust_level = "trusted"
-
-[projects."/Users/tristan/Documents/Codex/2026-10-07/he"]
-trust_level = "trusted"
-
-[projects."/Users/tristan/Documents/Codex/2026-10-07/shell-init-error-retrieving-current-directory"]
 trust_level = "trusted"
 
 [notice]
