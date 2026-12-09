@@ -19,7 +19,11 @@ return {
     'williamboman/mason-lspconfig.nvim',
     lazy = false,
     dependencies = { 'williamboman/mason.nvim' },
-    opts = {
+    -- On NixOS the servers come from nixpkgs; Mason's downloaded binaries would duplicate them.
+    opts = vim.fn.filereadable('/etc/NIXOS') == 1 and {
+      ensure_installed = {},
+      automatic_installation = false,
+    } or {
       ensure_installed = {
         'lua_ls',
         'pyright',
