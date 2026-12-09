@@ -43,6 +43,7 @@ Shared files stay identical everywhere. Platform-specific settings live in small
 | What | Fragments | Picked by |
 |---|---|---|
 | zsh | `zsh/.config/zsh/os/{darwin,linux,freebsd}.zsh` | `.zshrc`, from `$OSTYPE` |
+| fish | `fish/.config/fish/os/{darwin,linux,freebsd}.fish` | `conf.d/env.fish`, from `uname -s` |
 | git signing | `git/.config/git/os/{darwin,arch,nixos,freebsd}.gitconfig` | `~/.config/git/os.gitconfig`, written by `install.sh` |
 
 `.gitconfig` includes `~/.config/git/os.gitconfig`. That file is generated, not tracked. To set it by hand:
@@ -103,6 +104,7 @@ A layer is an optional add-on package named `<base>-<layer>`, e.g. `claude-foo/`
 | Claude skills | `claude/.claude/skills.tsv`, `triggers.tsv` | `claude-<layer>/.claude/skills.d/*.tsv`, `triggers.d/*.tsv` |
 | Claude hooks | `settings.json` calls `~/.claude/hooks/layer.sh <name> [noop\|deny]` | `claude-<layer>/.claude/hooks.d/<name>.sh` |
 | zsh | `.zshrc` sources `~/.zshrc.d/*.zsh` | `zsh-<layer>/.zshrc.d/*.zsh` |
+| fish | fish sources `~/.config/fish/conf.d/*.fish` | `fish-<layer>/.config/fish/conf.d/<layer>.fish` |
 
 Without a layer providing a hook, `layer.sh` falls back: `noop` passes, `deny` blocks the tool call.
 
@@ -145,7 +147,7 @@ Merges: `.gitattributes` unions append-only lists (`skills.tsv`, `Brewfile`, `pa
 
 ## stack
 
-- shell: zsh
+- shell: fish (login, interactive); zsh for agents and scripts. Both configs set the same PATH and env; `tests/shell-parity.sh` checks it.
 - editor: nvim
 - terminal: ghostty, tmux
 - git: git, gh

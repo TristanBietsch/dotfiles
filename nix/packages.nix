@@ -18,6 +18,8 @@ with pkgs; [
   git
   stow
   zsh
+  fish
+  starship
   unzip # scripts/fonts.sh
 
   # Core daily tools.

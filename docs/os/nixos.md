@@ -20,8 +20,9 @@ NixOS installs packages declaratively, so `install.sh` only links configs. Packa
        nerd-fonts.symbols-only
      ];
 
-     programs.zsh.enable = true;
-     users.users.<you>.shell = pkgs.zsh;
+     programs.zsh.enable = true; # agents and scripts still run zsh
+     programs.fish.enable = true;
+     users.users.<you>.shell = pkgs.fish;
    }
    ```
 

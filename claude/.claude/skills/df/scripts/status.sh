@@ -63,7 +63,7 @@ while IFS= read -r f; do
 	[[ " $listed " == *" $f "* ]] && continue
 	grep -qxF "$f" "$STOWED/scripts/per-machine.txt" 2>/dev/null && continue
 	echo "  replaced link, not allowlisted (report only): ~/${f#*/}"
-done < <(g "$STOWED" ls-files -- 'claude*' 'agy' 'git' 'zsh*' 'ghostty' 'nvim*' 'tmux' 'yazi' 'lsd' 'btop' \
+done < <(g "$STOWED" ls-files -- 'claude*' 'agy' 'git' 'zsh*' 'fish*' 'ghostty' 'nvim*' 'tmux' 'yazi' 'lsd' 'btop' \
 	'bottom' 'codex' 'opencode' 'fzf' 'gh' 'kitty' 'rmpc' 'ncspot' 'weather' 2>/dev/null)
 
 echo "==> packages"

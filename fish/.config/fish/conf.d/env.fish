@@ -1,0 +1,41 @@
+# Login environment for fish. Mirrors ~/.zprofile then ~/.zshrc (zsh/ package)
+# in the same order, so PATH and exported variables come out the same in both
+# shells. tests/shell-parity.sh checks that: change PATH or env in both.
+# fish_add_path -m moves an entry to the front, like zsh's PATH="x:$PATH";
+# it skips directories that do not exist.
+
+# --- ~/.zprofile
+fish_add_path -gaP $HOME/.docker/bin
+test -x /opt/homebrew/bin/brew; and /opt/homebrew/bin/brew shellenv fish | source
+fish_add_path -gPm $HOME/.local/bin
+
+# --- ~/.zshrc
+fish_add_path -gPm $HOME/bin
+fish_add_path -gaP $HOME/go/bin
+fish_add_path -gPm $HOME/.cargo/bin
+fish_add_path -gPm $HOME/.opencode/bin
+fish_add_path -gaP $HOME/.lmstudio/bin
+set -gx FZF_DEFAULT_OPTS_FILE $HOME/.fzfrc
+set -gx LG_CONFIG_FILE $HOME/.config/lazygit/config.yml
+
+# os-specific: os/<darwin|linux|freebsd>.fish
+set -l os_file $__fish_config_dir/os/(uname -s | string lower).fish
+test -f $os_file; and source $os_file
+
+# nvm has no fish support: put nvm's default node on PATH, as .zshrc does.
+# Default alias "24" or "v24.1.0" picks the newest match; lts/* or none falls
+# back to the newest installed node. functions/nvm.fish runs nvm in bash.
+set -gx NVM_DIR $HOME/.nvm
+if test -d $NVM_DIR/versions/node
+    set -l def (string replace -r '^v' '' -- (cat $NVM_DIR/alias/default 2>/dev/null))
+    set -l bins $NVM_DIR/versions/node/v$def*/bin
+    set -q bins[1]; or set bins $NVM_DIR/versions/node/*/bin
+    set -q bins[1]; and fish_add_path -gPm (printf '%s\n' $bins | sort -V | tail -1)
+end
+
+fish_add_path -gPm $HOME/.antigravity/antigravity/bin
+fish_add_path -gPm $HOME/.local/bin
+fish_add_path -gPm $HOME/.grok/bin
+
+# Layer packages (fish-<layer>/) drop conf.d/<layer>.fish files; fish sources
+# conf.d alphabetically, so they run after this file.

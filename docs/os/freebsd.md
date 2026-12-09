@@ -16,7 +16,7 @@ Then, as your user:
 git clone <repo> ~/dotfiles
 cd ~/dotfiles
 ./install.sh
-chsh -s /usr/local/bin/zsh
+chsh -s /usr/local/bin/fish
 ```
 
 The script:

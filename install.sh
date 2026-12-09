@@ -171,8 +171,9 @@ if command -v claude >/dev/null; then
 	"$HOME/.local/bin/claude-skills" check
 fi
 
-if [ "$(basename "${SHELL:-}")" != zsh ]; then
-	echo "==> Login shell is ${SHELL:-unset}. Switch with: chsh -s \"\$(command -v zsh)\""
+# Login shell is fish; zsh stays installed for agents and scripts.
+if [ "$(basename "${SHELL:-}")" != fish ]; then
+	echo "==> Login shell is ${SHELL:-unset}. Switch with: command -v fish | sudo tee -a /etc/shells && chsh -s \"\$(command -v fish)\""
 fi
 
 echo "==> Done"

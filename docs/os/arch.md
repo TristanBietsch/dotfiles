@@ -11,7 +11,7 @@ sudo pacman -S --needed git
 git clone <repo> ~/dotfiles
 cd ~/dotfiles
 ./install.sh
-chsh -s "$(command -v zsh)"
+chsh -s "$(command -v fish)"
 ```
 
 The script:

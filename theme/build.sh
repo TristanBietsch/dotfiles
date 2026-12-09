@@ -27,6 +27,7 @@ OUTPUTS=(
 	"lsd-colors.yaml:lsd/.config/lsd/colors.yaml"
 	"lsd-icons.yaml:lsd/.config/lsd/icons.yaml"
 	"ls_colors.zsh:zsh/.config/zsh/ls_colors.zsh"
+	"ls_colors.fish:fish/.config/fish/conf.d/ls_colors.fish"
 	"yazi-theme.toml:yazi/.config/yazi/theme.toml"
 	"lazygit.yml:lazygit/.config/lazygit/config.yml"
 )

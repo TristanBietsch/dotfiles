@@ -6,6 +6,9 @@
     "defaultMode": "auto"
   },
   "model": "opus",
+  "env": {
+    "CLAUDE_CODE_SHELL": "/bin/zsh"
+  },
   "hooks": {
     "UserPromptSubmit": [
       {

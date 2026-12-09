@@ -6,6 +6,8 @@ bash
 git
 stow
 zsh
+fish
+starship
 
 # Core daily tools.
 bottom
