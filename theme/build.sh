@@ -30,6 +30,7 @@ OUTPUTS=(
 	"ls_colors.fish:fish/.config/fish/conf.d/ls_colors.fish"
 	"yazi-theme.toml:yazi/.config/yazi/theme.toml"
 	"lazygit.yml:lazygit/.config/lazygit/config.yml"
+	"neomutt.muttrc:neomutt/.config/neomutt/colors.muttrc"
 )
 
 # shellcheck disable=SC1090

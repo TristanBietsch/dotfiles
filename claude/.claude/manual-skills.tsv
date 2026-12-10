@@ -3,3 +3,4 @@
 rex	loading it installs session-wide hooks that deny subagents and guard rex calls
 repeat	a confirmation gate; auto-loading it would add a round trip to tasks the user did not ask to gate
 handbook	a style guide for written docs; it runs only when the user asks for the training-manual style
+recc	auto-accepts recommendations; it must run only when the user types /recc

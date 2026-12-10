@@ -174,3 +174,6 @@ CLAUDE.layers.md
 mcp*.json
 .mcp*.json
 *.bak*
+
+# neomutt per-machine account (holds address)
+neomutt/.config/neomutt/account.muttrc

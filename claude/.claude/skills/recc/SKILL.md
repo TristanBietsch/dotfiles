@@ -23,7 +23,7 @@ Nothing open: say "No open decisions." and stop.
 ## Split
 
 - **auto**: every selected row not marked `[confirm]`.
-- **held**: rows marked `[confirm]`. Never take these, even if a DID is named in the arguments. They come from standing rules that need an explicit, per-action answer: removing sessions, worktrees, branches or files; any irreversible action; sending or scheduling Slack messages; posting to GitHub or Jira as the user (reviews, comments, merges, transitions); prod or mainnet; money movement; keys, Vault, credentials; paid plans.
+- **held**: rows marked `[confirm]`. Never take these, even if a DID is named in the arguments. They come from standing rules that need an explicit, per-action answer: removing sessions, worktrees, branches or files; any irreversible action; sending or scheduling Slack messages; posting to GitHub or Jira as the user (reviews, comments, merges, transitions); production systems; money movement; keys, Vault, credentials; paid plans.
 
 If a row is clearly one of those but was not marked, treat it as held anyway.
 

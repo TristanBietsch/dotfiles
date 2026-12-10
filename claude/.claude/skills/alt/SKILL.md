@@ -52,7 +52,7 @@ Rules:
 7. The table is the last block of the reply. Any warning or state line goes above it, in prose.
 8. Always end with `Answer by ID: DID-K7Qy, DID-M2Ab. /alt N expands a row.`, using the table's real DIDs. Every suggested answer is written with the full `DID-` prefix.
 9. No bold in cells, no emojis, no em dashes.
-10. Start the Decision cell with `[confirm]` when the action removes something, is irreversible, sends Slack, posts to GitHub or Jira as the user, touches prod, mainnet, money, keys or Vault, or costs money. `/recc` never takes those rows.
+10. Start the Decision cell with `[confirm]` when the action removes something, is irreversible, sends Slack, posts to GitHub or Jira as the user, touches production systems, money, keys or Vault, or costs money. `/recc` never takes those rows.
 11. When at least one row is not `[confirm]`, end the answer line with ` /recc takes every a.`
 
 ### Reading answers
