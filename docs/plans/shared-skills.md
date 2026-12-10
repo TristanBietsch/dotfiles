@@ -36,7 +36,7 @@ Portability problems, from a scan of `~/.claude/skills/*` (following symlinks):
 | `allowed-tools` | Ignored by pi; Claude-specific meaning | all `openspec-*` (harmless) |
 | `name` with a colon, or a name that differs from the folder | Breaks the spec; other tools warn or skip | `software-architecture` (`name: ddd:software-architecture`) |
 | Claude-only tool names in the body (`AskUserQuestion`, `TodoWrite`, `subagent_type`, the Artifact tool) | Other agents have no such tool; the step fails or gets improvised | `boilerplate`, `standup`, `tldr`, `prompt-engineering`, `qa`, `sign-batch` |
-| `~/.claude` paths, `CLAUDE.md`, `$CLAUDE_SKILL_DIR`, `CLAUDE_*` env vars | Wrong path or empty variable in other tools | `df`, `rex`, `terminal-title`, `solana-dev`, the agent-manager skills linked from outside this repo |
+| `~/.claude` paths, `CLAUDE.md`, `$CLAUDE_SKILL_DIR`, `CLAUDE_*` env vars | Wrong path or empty variable in other tools | `df`, `rex`, `terminal-title`, the on-chain dev skill, the agent-manager skills linked from outside this repo |
 | Codex-only `agents/openai.yaml` | Ignored elsewhere; already excluded at vendor time | `grilling`, `qa`, `request-refactor-plan` |
 
 The word "artifact" in `openspec-*` is OpenSpec's own term, not the Claude tool. Those skills need the `openspec` CLI.
@@ -94,7 +94,7 @@ Project scope is out of scope. In a repo, `.agents/skills/` already works for pi
 1. **Location of the share list.** Recommend links in a new `agents/` stow package. Alternative: a `shared` column in `skills.tsv`. That only covers vendored skills and needs `claude-skills` to write links.
 2. **agy and symlinks (untested).** If step 3 fails, recommend a `skills.json` entry that points straight at a real folder. One real folder cannot hold both base and layer skills without copying, so the fallback is a list of per-skill entries in `skills.json`. Do not copy files.
 3. **Claude-only skills that are worth sharing** (`tldr`, `qa`, `sign-batch`). Recommend leaving them Claude-only for now. Make them portable later by wording tool steps generically ("ask the user" instead of naming `AskUserQuestion`), and only for skills we own.
-4. **Where the Solana layer lives.** The brief puts Solana skills in the private layer, but `claude-solana/` is public today. Recommend keeping it public (its skills are third-party and public) and sharing it through a public `agents-solana/` layer. Move it only if it gains private content.
+4. **Where the on-chain layer lives.** The brief puts the on-chain skills in the private layer, but that layer's Claude package is public today. Recommend keeping it public (its skills are third-party and public) and sharing it through a public `agents-<layer>/` package. Move it only if it gains private content.
 5. **rex.** Recommend keeping rex separate (section 3, point 7). Revisit only if rex starts launching non-Claude tools with skills.
 
 Not done: Codex and agy loading was not run live; Claude plugin skills were not scanned one by one; the private repo was not inspected.
