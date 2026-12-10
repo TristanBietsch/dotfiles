@@ -204,4 +204,30 @@ check deny 'env VAR=x git push -f'
 check deny 'cp evil.cfg .git/config; git status; git push -f'
 check deny 'git --exec-path=/tmp/evil status && git push -f'
 
+# Per-subcommand option allowlist: an option that runs a command (or is not
+# listed) makes the gate uncertain, so quoted push text beside it is judged.
+check deny "git grep -O'git push -f' x"
+check deny "git grep -iO'git push -f' x"
+check deny "git grep --open-files-in-pager='git push -f' x"
+check deny "git grep --open='git push -f' x"
+check deny 'git clone --template=/tmp/t r && echo "git push -f"'
+check deny 'git clone -c core.x=y r && echo "git push -f"'
+check deny 'git clone --config=a.b=c r && echo "git push -f"'
+check deny 'git commit -c HEAD && echo "git push -f"'
+check deny 'git merge -s evil main && echo "git push -f"'
+check deny 'git merge -X ours main && echo "git push -f"'
+check deny 'git pull -s evil && echo "git push -f"'
+check deny 'git pull --strategy=evil && echo "git push -f"'
+check deny 'git cherry-pick -X ours abc && echo "git push -f"'
+check deny 'git log -p --ext-diff && echo "git push -f"'
+check deny 'git log -p --ext && echo "git push -f"'
+check deny 'git diff --textconv && echo "git push -f"'
+check deny 'git show --output=x && echo "git push -f"'
+check deny 'git diff -O order && echo "git push -f"'
+check deny 'git fetch --upload=x origin && echo "git push -f"'
+check deny 'git difftool -x evil && echo "git push -f"'
+check deny 'git push --receive-pack=x origin main && echo "git push -f"'
+check allow 'git log --oneline -5 && git diff --stat && git push origin main'
+check allow 'git grep -n "push -f" -- docs && git push origin feat'
+
 exit "$fail"

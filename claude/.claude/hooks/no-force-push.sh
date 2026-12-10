@@ -147,16 +147,76 @@ GATE_SAFE = SAFE | {"rex", "sleep", "pwd"}
 GATE_SKIP = {"do", "then", "else", "elif", "if", "while", "until", "!", "{", "}"}
 GATE_DATA = {"for", "select", "case", "done", "fi", "esac"}
 GATE_RISKY = r"\.git/config|\.gitconfig|\.config/git|\bremote\.|\bcore\.|\balias\b|\bmirror\b|\bGIT_"
-GIT_INERT = {"status", "log", "diff", "show", "add", "commit", "fetch", "pull", "checkout",
-             "switch", "restore", "branch", "tag", "stash", "merge", "rev-parse", "rev-list",
-             "ls-files", "ls-remote", "grep", "rm", "mv", "init", "clone", "blame", "describe",
-             "reflog", "shortlog", "cherry-pick", "reset", "clean", "apply", "worktree"}
+# Per-subcommand allowlist: (short option letters, long options). A git
+# segment is understood only when every option is listed for its subcommand.
+# Long names match exactly, so abbreviations git accepts (--open, --ext,
+# --upload) fail closed; --no-* negations only turn things off. Left out on
+# purpose because they run a command or point git at other code: grep -O /
+# --open-files-in-pager, diff/log/show --ext-diff/--textconv/--output,
+# clone/init --template/--separate-git-dir, -c/--config, -u/--upload-pack/
+# --exec, merge/pull/cherry-pick -s/-X/--strategy*, --recurse-submodules.
+# difftool, rebase, submodule, bisect, filter-branch are not listed at all.
+GIT_LOGDIFF = ("pqsSGLwbnMCRzaU0123456789",
+    "--stat --shortstat --numstat --name-only --name-status --oneline --format --pretty"
+    " --graph --decorate --all --patch --color --cached --staged --abbrev-commit --date"
+    " --author --grep --since --until --after --before --follow --reverse --max-count"
+    " --merges --first-parent --word-diff --check --exit-code --quiet --summary --source"
+    " --relative --diff-filter --unified --dirstat --raw --left-right --cherry-pick"
+    " --topo-order --date-order --show-signature --ignore-all-space --minimal")
+GIT_INERT = {
+    "status": ("sbuvz", "--short --branch --porcelain --untracked-files --ignored --verbose --ahead-behind --show-stash --long"),
+    "log": GIT_LOGDIFF, "diff": GIT_LOGDIFF, "show": GIT_LOGDIFF, "reflog": GIT_LOGDIFF,
+    "add": ("Auvnf", "--all --update --verbose --dry-run --force --intent-to-add"),
+    "commit": ("amqvsnF", "--all --amend --message --quiet --verbose --signoff --allow-empty --file --fixup --squash --only --author --date --dry-run"),
+    "fetch": ("qvpPtan", "--all --prune --prune-tags --tags --quiet --verbose --dry-run --depth --unshallow"),
+    "pull": ("qvr", "--rebase --ff-only --ff --autostash --prune --tags --all --quiet --verbose"),
+    "checkout": ("bBqft", "--track --quiet --force --detach --orphan --ours --theirs --merge"),
+    "switch": ("Cdqft", "--create --force-create --detach --quiet --track --guess --discard-changes"),
+    "restore": ("sSWpq", "--staged --worktree --source --patch --quiet --ours --theirs"),
+    "branch": ("dDmMaArvlu", "--delete --move --all --remotes --verbose --list --show-current --set-upstream-to --unset-upstream --contains --merged --format --sort --track"),
+    "tag": ("adlmn", "--annotate --delete --list --message --sort --contains --points-at"),
+    "stash": ("mpuqak", "--message --patch --include-untracked --quiet --all --keep-index --index --staged"),
+    "merge": ("mqvn", "--ff --ff-only --squash --abort --continue --message --quiet --verbose --autostash"),
+    "rev-parse": ("q", "--abbrev-ref --short --show-toplevel --git-dir --verify --symbolic-full-name --is-inside-work-tree --git-common-dir --show-prefix --quiet --absolute-git-dir"),
+    "rev-list": ("n0123456789", "--count --all --max-count --left-right --reverse --first-parent --merges --objects"),
+    "ls-files": ("omdsiz", "--cached --others --modified --deleted --stage --exclude-standard --ignored --error-unmatch --full-name"),
+    "ls-remote": ("qht", "--heads --tags --refs --quiet --get-url --symref"),
+    "grep": ("inwlLEFPvefIhHABC0123456789", "--ignore-case --line-number --word-regexp --files-with-matches --count --extended-regexp --fixed-strings --perl-regexp --cached --untracked --heading --break --show-function --max-depth"),
+    "rm": ("rfnq", "--cached --force --dry-run --quiet"),
+    "mv": ("fkvn", "--force --dry-run --verbose"),
+    "init": ("qb", "--quiet --bare --initial-branch"),
+    "clone": ("qbn", "--quiet --branch --depth --single-branch --bare --filter"),
+    "blame": ("LwMClsen", "--porcelain --line-porcelain --show-email --date"),
+    "describe": ("", "--tags --always --abbrev --dirty --long --exact-match --all --contains"),
+    "shortlog": ("nse0123456789", "--summary --numbered --email --all"),
+    "cherry-pick": ("nexm", "--continue --abort --skip --edit --mainline --allow-empty"),
+    "reset": ("q", "--hard --soft --mixed --keep --merge --quiet"),
+    "clean": ("fdxXnq", "--force --dry-run --quiet"),
+    "apply": ("Rqv", "--check --stat --reverse --index --cached --3way --numstat --summary --verbose"),
+    "worktree": ("fBbd", "--force --detach --lock --orphan --porcelain"),
+    # push is judged by forced() first; this gates only what is left.
+    "push": ("uqvnd", "--set-upstream --quiet --verbose --dry-run --tags --follow-tags --porcelain --atomic --progress --delete"),
+}
 GIT_ARG_OPTS = {"-C", "--git-dir", "--work-tree"}
 # Global options the gate understands. Anything else before the subcommand
 # (-c, --config-env, --exec-path, --namespace...) can change what runs: uncertain.
 GIT_GLOBAL_OK = GIT_ARG_OPTS | {"--no-pager", "-P", "--no-optional-locks", "--literal-pathspecs"}
-# Options that run a command (or are abbreviations git accepts for them).
-GIT_EXEC_OPTS = ("--exec", "--upload-pack", "--receive-pack", "--ext-diff", "--textconv")
+
+def git_opts_ok(sub, toks):
+    # Every option before "--" must be on the allowlist of the subcommand.
+    shorts, longs = GIT_INERT[sub]
+    for t in toks:
+        if t == "--":
+            return True
+        if t == "-" or not t.startswith("-"):
+            continue
+        if t.startswith("--"):
+            name = t.split("=")[0]
+            if name not in longs.split() and not name.startswith("--no-"):
+                return False
+        elif not all(ch in shorts for ch in t[1:]):
+            return False
+    return True
 
 def gate_body(s, i):
     # s[i:] follows "$(": return (body, index after the closing paren) or None.
@@ -276,22 +336,18 @@ def gate_judge(seg):
     sub = toks[i] if i < len(toks) else ""
     if re.search(r"[$\x60{}]", sub) or sub in ("config", "remote"):
         return None
-    # Only known-inert subcommands are data. rebase -x, submodule foreach,
-    # bisect run, filter-branch, difftool and the like run commands: uncertain.
-    # Long options may be abbreviated (--upload for --upload-pack), and -u is
-    # --upload-pack for clone/fetch/ls-remote (also grouped: -qu).
-    for t in toks[i + 1:]:
-        opt = t.split("=")[0]
-        if t.startswith("-x") or (len(opt) > 2 and any(o.startswith(opt) for o in GIT_EXEC_OPTS)):
-            return None
-        if sub != "push" and re.match(r"^-[A-Za-z]*u", t):
-            return None
+    # Only known-inert subcommands with allowlisted options are data (rebase -x,
+    # grep -O, fetch --upload-pack and the like run commands): uncertain.
+    if sub not in GIT_INERT:
+        return None
     if sub != "push":
-        return "ok" if sub in GIT_INERT else None
+        return "ok" if git_opts_ok(sub, toks[i + 1:]) else None
     if any(re.search(r"[$\x60{}]", re.sub(r"@\{[^{}\s,.]*\}", "", t)) for t in toks):
         return None
     text = tame_refs(re.sub(r"[\"\x27\\\\]", "", pre))
-    return "deny" if forced(text) else "push"
+    if forced(text):
+        return "deny"
+    return "push" if git_opts_ok(sub, toks[i + 1:]) else None
 
 def gate():
     subs = []
