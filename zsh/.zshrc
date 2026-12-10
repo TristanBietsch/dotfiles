@@ -112,3 +112,8 @@ export PATH="$HOME/.grok/bin:$PATH"
 # Layer packages (zsh-<layer>/) drop snippets here.
 for f in "$HOME"/.zshrc.d/*.zsh(N); do source "$f"; done
 unset f
+
+# Added by LM Studio CLI (lms)
+export PATH="$PATH:/Users/tristan/.lmstudio/bin"
+# End of LM Studio CLI section
+
