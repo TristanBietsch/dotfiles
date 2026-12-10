@@ -37,6 +37,12 @@ Layer packages (`claude-<layer>/`) add their own `skills.d/<layer>.tsv`, `trigge
 
 - grilling (mattpocock/skills @ 5863806): markdown only, no scripts, no network, writes no files. Auto-loads on "grill" phrases (say "grill me"). Tells the agent to dispatch sub-agents to look up facts. `agents/openai.yaml` excluded.
 
+## Shared with other agents
+
+Skills linked from `agents/.agents/skills/` into `~/.agents/skills/` (read by pi, Codex and, through `skills.json`, agy). One line per skill. No line, no link. Plan: `docs/plans/shared-skills.md`.
+
+- Shared: grilling — pi, Codex, agy (2026-12-10). Markdown only; no Claude-only tools, paths or frontmatter. "Dispatch sub-agents" step degrades to inline lookups where a tool has none.
+
 ## Update procedure
 
 1. Change the SHA (or add a row) in `~/.claude/skills.tsv`.
