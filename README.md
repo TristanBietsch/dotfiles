@@ -144,6 +144,7 @@ Merges: `.gitattributes` unions append-only lists (`skills.tsv`, `Brewfile`, `pa
 - `theme/` — color source and generator; see `theme/README.md`.
 - `voyager/` — keyboard layout exports. Versioned here, but not linked into `$HOME`.
 - `zerobrew/` — separate project, tracked here.
+- `ascii-aquarium/` — third-party submodule, pinned to a reviewed commit; launched by `aquarium` (package `aquarium/`).
 
 ## stack
 
@@ -152,5 +153,5 @@ Merges: `.gitattributes` unions append-only lists (`skills.tsv`, `Brewfile`, `pa
 - terminal: ghostty, tmux
 - git: git, gh
 - windowing/input (macOS): aerospace, karabiner, raycast
-- cli: bottom, btop, fzf, lsd, w3m, yazi
+- cli: aquarium, bottom, btop, fzf, lsd, w3m, yazi
 - apps/state: agy, claude, codex, ncspot, obsidian, opencode, rmpc, weather

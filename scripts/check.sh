@@ -29,7 +29,7 @@ scripts=()
 while IFS= read -r f; do
 	[[ -f $f ]] || continue
 	# theme/build.sh has pre-existing findings (SC2207, SC2016); excluded until fixed.
-	case $f in */.claude/skills/* | obsidian/* | nvim/* | zerobrew* | theme/*) continue ;; esac
+	case $f in */.claude/skills/* | obsidian/* | nvim/* | zerobrew* | ascii-aquarium* | theme/*) continue ;; esac
 	head -1 "$f" | grep -Eq '^#!.*\b(ba)?sh\b' && scripts+=("$f")
 done < <(tracked)
 if shellcheck "${scripts[@]}"; then ok "shellcheck (${#scripts[@]} files)"; else ko "shellcheck"; fi
