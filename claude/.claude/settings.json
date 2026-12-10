@@ -1,4 +1,7 @@
 {
+  "env": {
+    "CLAUDE_CODE_SHELL": "/bin/zsh"
+  },
   "permissions": {
     "allow": [
       "Bash(rex export *)",
@@ -22,10 +25,7 @@
     "ask": [],
     "defaultMode": "auto"
   },
-  "model": "opus",
-  "env": {
-    "CLAUDE_CODE_SHELL": "/bin/zsh"
-  },
+  "model": "fable",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -309,7 +309,9 @@
     "mode": "hold"
   },
   "skipDangerousModePermissionPrompt": true,
+  "skipWorkflowUsageWarning": true,
   "theme": "dark",
+  "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true,
   "autoMode": {
     "environment": [
@@ -340,7 +342,5 @@
       "Routine on-chain work (per ~/.claude/CLAUDE.md and its layer rules): default to local or test networks; never sign, send, or deploy to a production network without explicit per-action approval; never handle private keys/seed phrases/keypair files"
     ]
   },
-  "voiceEnabled": false,
-  "skipWorkflowUsageWarning": true,
-  "agentPushNotifEnabled": true
+  "voiceEnabled": false
 }
