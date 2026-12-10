@@ -32,39 +32,41 @@ Skip it for:
 ```
 | ID | Decision | Recommendation | Alternatives |
 |----|----------|----------------|--------------|
-| 1 | Queue backend? | a) Postgres + pg-boss | b) Redis + BullMQ c) SQS d) RabbitMQ |
+| DID-K7Q | Queue backend? | a) Postgres + pg-boss | b) Redis + BullMQ c) SQS d) RabbitMQ |
 | | | | |
-| 2 | Retry policy? | a) 5 tries, exp. backoff | b) 3 tries fixed c) no retry |
+| DID-M2A | Retry policy? | a) 5 tries, exp. backoff | b) 3 tries fixed c) no retry |
 | | | | |
-| 3 | Deploy target? | a) existing k8s cluster | b) Fly.io c) Lambda |
+| DID-R9X | Deploy target? | a) existing k8s cluster | b) Fly.io c) Lambda |
 ```
 
-Answer by ID: 1y, 2b, 3c. /alt N expands a row.
+Answer by ID: DID-K7Qy, DID-M2Ab, DID-R9Xc. /alt N expands a row.
 
 Rules:
 
-1. IDs 1, 2, 3, restarting at 1 in each new table. Answers and `/alt N` refer to the latest table.
+1. Each row's ID is a Decision ID: `DID-` plus 3 characters from A-Z0-9 (at least one letter and one digit), unique across the log. Create it with `did ask` (`~/Documents/dev/decisions/did`) before showing the table; if `did` is missing, pick a random unused one and log it later. Record answers with `did answer`. Yes/no gates get a DID too. `/alt N` also accepts a DID.
 2. The recommendation is always option a: write it as `a) <pick>` in the Recommendation cell.
 3. Short cells. Decision max ~8 words. Recommendation max ~5 words. Each alternative 1-4 words. No sentences, no reasons: reasons belong in `/alt N`.
 4. An empty spacer row `| | | | |` between data rows. None after the last row.
 5. Label alternatives `b)`, `c)`, `d)`, never `a)`. Max 3. Never repeat the recommendation there. No real alternative: `none` (only allowed when the table has 2+ rows).
 6. Max 5 rows. Most blocking first. More than 5: show 5, then the line `N more after these.`
 7. The table is the last block of the reply. Any warning or state line goes above it, in prose.
-8. Always end with: `Answer by ID: 1y, 2b, 3c. /alt N expands a row.`
+8. Always end with `Answer by ID: DID-K7Qy, DID-M2Ab. /alt N expands a row.`, using the table's real DIDs. Every suggested answer is written with the full `DID-` prefix.
 9. No bold in cells, no emojis, no em dashes.
+10. Start the Decision cell with `[confirm]` when the action removes something, is irreversible, sends Slack, posts to GitHub or Jira as the user, touches prod, mainnet, money, keys or Vault, or costs money. `/recc` never takes those rows.
+11. When at least one row is not `[confirm]`, end the answer line with ` /recc takes every a.`
 
 ### Reading answers
 
 | Input | Meaning |
 |-------|---------|
-| `1y`, `1a`, `1A`, `1 y` | take the recommendation (option a) |
-| `1b`, `1B`, `1 b`, `1 alt b` | take alternative b (same for c, d) |
-| `1n` | reject all; ask what instead |
-| `1 later` | defer; leave it out unless it blocks |
-| `1: <text>` | free-form answer |
+| `DID-K7Qy`, `K7Qy`, `K7Q a`, `K7QA` | take the recommendation (option a) |
+| `DID-K7Qb`, `K7Qb`, `K7Q alt b` | take alternative b (same for c, d) |
+| `DID-K7Qn` | reject all; ask what instead |
+| `DID-K7Q later` | defer; leave it open in the log unless it blocks |
+| `DID-K7Q: <text>` | free-form answer (logged as the note) |
 | `all y` | take every recommendation |
 
-Letters are case-insensitive. Never assume an unanswered row. Act on the answered rows, then re-ask the rest in a new table numbered from 1.
+Letters are case-insensitive. Never assume an unanswered row. Act on the answered rows, then re-ask the rest in a new table that keeps their original DIDs. The `DID-` prefix is optional in the user's answer, never in yours.
 
 ## /alt
 
