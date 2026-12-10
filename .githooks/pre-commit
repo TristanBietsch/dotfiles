@@ -24,7 +24,7 @@ if [[ -n $out ]]; then
 fi
 
 # Public repo: no Slack IDs or private deny-list terms in staged content.
-if git remote get-url origin 2>/dev/null | grep -Eq 'github\.com[:/]TristanBietsch/dotfiles(\.git)?$'; then
+if grep -Eq 'github\.com[:/]TristanBietsch/dotfiles(\.git)?$' <<<"$(git remote get-url origin 2>/dev/null)"; then
 	if hits=$(git grep --cached -n -I -E '\b[CDGU]0[A-Z0-9]{8,10}\b' -- . ':!obsidian/' | cut -d: -f1,2); [[ -n $hits ]]; then
 		echo "pre-commit: Slack IDs staged in the public repo:" >&2
 		printf '  %s\n' "$hits" >&2

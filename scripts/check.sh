@@ -30,7 +30,7 @@ while IFS= read -r f; do
 	[[ -f $f ]] || continue
 	# theme/build.sh has pre-existing findings (SC2207, SC2016); excluded until fixed.
 	case $f in */.claude/skills/* | obsidian/* | nvim/* | zerobrew* | ascii-aquarium* | theme/*) continue ;; esac
-	head -1 "$f" | grep -Eq '^#!.*\b(ba)?sh\b' && scripts+=("$f")
+	grep -Eq '^#!.*\b(ba)?sh\b' <<<"$(head -1 "$f")" && scripts+=("$f")
 done < <(tracked)
 if shellcheck "${scripts[@]}"; then ok "shellcheck (${#scripts[@]} files)"; else ko "shellcheck"; fi
 
@@ -63,7 +63,7 @@ else
 	ko "trufflehog not installed: brew bundle --file=Brewfile"
 fi
 
-if git remote get-url origin 2>/dev/null | grep -Eq 'github\.com[:/]TristanBietsch/dotfiles(\.git)?$'; then
+if grep -Eq 'github\.com[:/]TristanBietsch/dotfiles(\.git)?$' <<<"$(git remote get-url origin 2>/dev/null)"; then
 	echo "==> public leak check"
 	if hits=$(git grep -n -I -E '\b[CDGU]0[A-Z0-9]{8,10}\b' -- . ':!obsidian/' | cut -d: -f1,2); [[ -n $hits ]]; then
 		ko "Slack IDs in public repo: $(tr '\n' ' ' <<<"$hits")"
