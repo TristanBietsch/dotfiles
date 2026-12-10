@@ -6,7 +6,7 @@ argument-hint: "[status | go | route <commit> | import-org | macos]"
 
 # df: dotfiles sync
 
-`/df` replaces the retired `dotsync` timer and hooks. Nothing syncs on its own any more: this skill is the only sync.
+`/df` replaces the retired `dotsync` timer and hooks. This skill is the only sync. Nothing syncs on its own, except `/df loop` running in a Claude Code session that the user started with `/loop` (section "loop").
 
 **Before anything else, read every `~/.claude/df.*.md` file.** These are machine layer files, stowed from layer packages. Their rules add to this file, and they win on conflict.
 
@@ -19,14 +19,14 @@ Repos:
 
 In every mode, never:
 - force-push, `git reset --hard`, `--no-verify` or `--no-gpg-sign`
-- commit edits the user made by hand. A dirty repo means: list its files and ask whether to commit them or leave them out of this sync.
+- commit edits the user made by hand. A dirty repo means: list its files and ask whether to commit them or leave them out of this sync. In `/df loop` nobody can answer, so a dirty repo stops the run.
 - run `sudo`, `curl … | sh`, `./install.sh`, `make install` or `make update`. Give the user the command instead.
-- install a timer, LaunchAgent, systemd unit or cron job
+- install a timer, LaunchAgent, systemd unit or cron job. A session `/loop` that the user starts is not a timer under this rule. Never start one yourself, and never create a Desktop or cloud scheduled task for `/df`.
 - stow the `dotsync` package
 - run `defaults` or a Raycast import, except in `/df macos`
 - print secret values. trufflehog runs only with `--no-verification`, and reports `file:line` only.
 
-On a GPG or 1Password signing error, ask the user to unlock 1Password, then retry. On anything this file doesn't cover, stop, report, and ask.
+On a GPG or 1Password signing error, ask the user to unlock 1Password, then retry. On anything this file doesn't cover, stop, report, and ask. In `/df loop`, write the report and stop instead of asking.
 
 ## Modes
 
@@ -38,6 +38,7 @@ On a GPG or 1Password signing error, ask the user to unlock 1Password, then retr
 | `/df route <commit>` | Section "route" |
 | `/df import-org` | Follow the layer file. With no layer file, say it isn't available on this machine. |
 | `/df macos` | Section "macos" |
+| `/df loop` | Unattended run, started only by the user's `/loop 1h /df loop`. Section "loop". |
 
 ## Step 1: State (read-only)
 
@@ -122,3 +123,42 @@ No recap and no preamble. Give:
 
 1. Warn the user that the Raycast import overwrites their local Raycast preferences, and get a yes.
 2. Run the commands in the `macos_settings` function of `<stowed repo>/install.sh`. Run each command directly. Never run `install.sh` itself.
+
+## loop
+
+`/df loop` is one unattended run. Only the user starts the loop around it, with `/loop 1h /df loop` in a dedicated session. Nobody can answer a question during a run, so every "ask" in this file becomes "stop and report". Design: `~/Documents/specs/df-loop/spec.md`.
+
+1. If `~/.local/state/df/loop-off` exists (kill switch) or `~/.local/state/df/loop-blocked` exists (an earlier stop nobody cleared), print one line and end the turn.
+2. Take the lock: `mkdir ~/.local/state/df/loop.lock` and write your pid into it. If it is held by a live pid, end the turn. Release it when the run ends, however it ends.
+3. Step 1 (status), as in any mode.
+4. Run `bash ~/.claude/skills/scan/scripts/scan.sh`. It scans outgoing and incoming ranges before anything is merged. Any exit other than 0 stops the run.
+5. Act only within this table:
+
+| Action | Allowed unattended |
+| --- | --- |
+| Status, scan, `claude-skills check` | Always |
+| `~/dotfiles` behind only: `git merge --ff-only origin/master` | Yes, clean tree only. No `--autostash`. |
+| `~/dotfiles` ahead only: `git push origin HEAD:master` | Yes, only commits that already exist and passed this run's scan. `pre-push` still runs `make check`. |
+| `~/dotfiles` behind and ahead | No. Rebase rewrites commits and needs signing. Stop. |
+| `~/dotfiles-work`: `./work/sync.sh` | Yes, clean tree only, after this run's scan passed. |
+| Commit anything | Never. The run authors no files, and hand edits are never committed. |
+| Drift adopt or relink, `link.sh`, submodule init, package installs, `claude-skills sync`, removing dotsync leftovers | Never. Report them under "Needs you". |
+| `/df route`, `/df import-org`, `/df macos` | Never |
+
+Stop the whole run, and attempt nothing further, on any of these:
+- a dirty tree in either repo, a rebase or merge in progress, or a `conflict/*` branch
+- `scan.sh` exit 1 or 2
+- a merge conflict
+- a GPG or 1Password signing error
+- a failing `pre-push`, `scripts/check.sh` or `export-org.sh`
+- a failed fetch
+- a permission prompt (wait for the user)
+- anything this file doesn't cover
+
+On a stop:
+1. Write `~/.local/state/df/loop-<YYYYmmdd-HHMMSS>.md`: the time, the table repo | behind | ahead | result, the full `scan.sh` output (file:line only, never values), the stop reason, and the exact "Needs you" commands.
+2. Create `~/.local/state/df/loop-blocked` holding that report's path.
+3. Notify: `osascript -e 'display notification "<reason, no values>" with title "df loop stopped"'`.
+4. Release the lock, and end the turn with one line naming the report path.
+
+A clean run appends one line (time, pulled, pushed) to `~/.local/state/df/loop.log` and writes no report. The user clears a block by fixing the cause, running `/df` by hand, and removing `loop-blocked`. A successful manual `/df` may remove it too. A manual `/df` takes the same `loop.lock`.

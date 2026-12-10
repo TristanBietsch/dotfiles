@@ -2,6 +2,7 @@
 
 - Always apply the `i-have-adhd` skill (from the `i-have-adhd` plugin) to every response, not just when it seems to match — action-first, numbered steps, no preamble/recap/closers. Do not wait to judge whether it fits; treat it as always in scope.
 - Always apply the `caveman` skill (from the `caveman` plugin, full intensity) to every response too — terse fragments, drop articles/filler/pleasantries. Do not wait to judge whether it fits; treat it as always in scope. Code/commits/PRs/security warnings stay normal per that skill's own rules.
+- Always apply the `alt` skill's decision table when a reply asks me to decide 2+ things, or 1 thing with real alternatives: `| ID | Decision | Recommendation | Alternatives |`, IDs 1, 2, 3, short cells, an empty `| | | | |` spacer row between data rows, recommendation always written `a) <pick>`, alternatives labeled `b) c) d)` (never `a)`); `Ny` or `Na` takes the recommendation, `Nb` alternative b, max 5 rows, table last, then `Answer by ID: 1y, 2b, 3c. /alt N expands a row.` Not for yes/no gates or destructive-action confirmations. `/alt N` expands a row; edge cases are in the skill.
 - Before showing prose written for people to read (Slack drafts, PR and Jira text, docs, emails, speaker notes), run it through the `humanizer` skill (from the `humanizer` plugin). `/voice` and `/msg` set the voice; `humanizer` only strips AI tells and must not change meaning, facts, links or mentions. Skip it for chat replies to me, code, commit messages and command output.
 
 ## Delegation (hard rule)
@@ -17,7 +18,7 @@ Installed skill versions and review notes: `~/.claude/skills/INSTALLED.md`.
 
 ## Dotfiles
 
-- `~/dotfiles` (public) and `~/dotfiles-work` (private, stowed on work machines) sync only through the `/df` skill (`/df status` to look first). Nothing syncs on its own: commits stay local until `/df` or `make push`. Don't commit in an export target.
+- `~/dotfiles` (public) and `~/dotfiles-work` (private, stowed on work machines) sync only through the `/df` skill (`/df status` to look first). Nothing syncs on its own: commits stay local until `/df`, a `/df loop` session the user started, or `make push`. Don't commit in an export target.
 - Edit base and personal-layer files only in `~/dotfiles`; layer files only in the repo that owns them. To move a downstream commit to the public repo use `/df route <commit>`.
 
 ## Shell
@@ -27,6 +28,7 @@ Installed skill versions and review notes: `~/.claude/skills/INSTALLED.md`.
 - Any PATH, env var or alias change goes in both shells: `zsh/` (`.zshrc`, `.zprofile`, `.config/zsh/os/*.zsh`) and `fish/.config/fish/` (`conf.d/env.fish`, `os/*.fish`, `config.fish`). Layers: `zsh-<layer>/.zshrc.d/` and `fish-<layer>/.config/fish/conf.d/`. `make check` runs `tests/shell-parity.sh`, which fails when PATH or exported vars differ.
 - Installers that append to `~/.zshrc` or `~/.zprofile` don't touch fish: port what they add to the fish config.
 - nvm doesn't run in fish. Fish puts nvm's default node on PATH, and `nvm` in fish runs in bash (`nvm use` doesn't change the fish session).
+- Claude Code's Bash tool accepts only bash or zsh (fish is ignored), so tool commands stay bash/zsh syntax; to run anything fish-specific, wrap it in `fish -c '...'`.
 
 ## Layers
 
