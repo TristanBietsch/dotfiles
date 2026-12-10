@@ -52,6 +52,12 @@ Shared files stay identical everywhere. Platform-specific settings live in small
 git config --file ~/.config/git/os.gitconfig include.path os/<darwin|arch|nixos|freebsd>.gitconfig
 ```
 
+## pi under fish
+
+`fish/.config/fish/conf.d/env.fish` puts nvm's default node, and with it pi, on PATH. pi's shell tool runs `/bin/bash -c` whatever `$SHELL` is, so fish needs no `shellPath`. tmux switches to fish from `/opt/zerobrew` or `/opt/homebrew` only if that fish actually starts.
+Ollama's context size is an app setting: `launchctl setenv OLLAMA_CONTEXT_LENGTH 32768`, then quit and reopen Ollama.
+To make fish the login shell, add its path to `/etc/shells`, then run `chsh -s <fish path>`.
+
 ## packages
 
 Each top-level directory is a Stow package. Its contents mirror paths under `$HOME`:
