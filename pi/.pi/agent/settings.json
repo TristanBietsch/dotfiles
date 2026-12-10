@@ -1,0 +1,22 @@
+{
+  "lastChangelogVersion": "1.9.0",
+  "defaultProvider": "openai-codex",
+  "defaultModel": "gpt-6-luna",
+  "packages": [],
+  "editorPaddingX": 0,
+  "hideThinkingBlock": false,
+  "markdown": {
+    "mermaid": "streaming"
+  },
+  "defaultProjectTrust": "always",
+  "fullscreenScrollbar": "hidden",
+  "fullscreenExitOutput": "resume-hint",
+  "fullscreenWheelScrollLines": "auto",
+  "theme": "system",
+  "selfUpdateCommand": [
+    "npm",
+    "install",
+    "-g",
+    "@earendil-works/pi-coding-agent@latest"
+  ]
+}

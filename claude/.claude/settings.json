@@ -167,7 +167,7 @@
   },
   "statusLine": {
     "type": "command",
-    "command": "CLAUDE_HUD_ALLOW_EXTRA_CMD=1 '/Users/tristan/.nvm/versions/node/v24.22.2/bin/node' '/Users/tristan/.claude/plugins/claude-hud/statusline.mjs' --extra-cmd 'for f in \"$HOME\"/.claude/plugins/cache/caveman/caveman/*/src/hooks/caveman-statusline.sh; do :; done; bash \"$f\" </dev/null'"
+    "command": "CLAUDE_HUD_ALLOW_EXTRA_CMD=1 '/Users/tristan/.nvm/versions/node/v24.22.1/bin/node' '/Users/tristan/.claude/plugins/claude-hud/statusline.mjs' --extra-cmd 'for f in \"$HOME\"/.claude/plugins/cache/caveman/caveman/*/src/hooks/caveman-statusline.sh; do :; done; bash \"$f\" </dev/null'"
   },
   "enabledPlugins": {
     "caveman@caveman": true,

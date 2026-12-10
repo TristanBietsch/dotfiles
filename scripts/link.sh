@@ -22,7 +22,7 @@ REPO=$PWD
 # Base packages linked on every platform.
 BASE=(
 	agents agy aquarium bottom btop claude codex fish fzf gh ghostty git lazygit lsd ncspot nvim
-	obsidian opencode rmpc tmux w3m weather yazi zsh
+	obsidian opencode pi rmpc tmux w3m weather yazi zsh
 )
 # macOS-only window manager and keyboard remapper.
 DARWIN=(aerospace karabiner)

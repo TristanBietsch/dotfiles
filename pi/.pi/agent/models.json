@@ -1,0 +1,17 @@
+{
+  "providers": {
+    "ollama": {
+      "baseUrl": "http://localhost:11434/v1",
+      "api": "openai-completions",
+      "apiKey": "ollama",
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false
+      },
+      "models": [
+        { "id": "qwen3:30b-a3b", "reasoning": true, "contextWindow": 32768 },
+        { "id": "llama3.1:latest", "contextWindow": 32768 }
+      ]
+    }
+  }
+}
