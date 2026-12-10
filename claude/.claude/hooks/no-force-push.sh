@@ -133,6 +133,189 @@ FORCE = [
 def forced(text):
     return any(re.search(f, text) for f in FORCE)
 
+# Token gate. When the whole command parses with certainty and every command
+# word is one that never runs its arguments as code, quoted text, heredoc bodies
+# and $(...) arguments of the non-git commands are data: rex reply "do not
+# push -f", cat <<EOF ... --force ... EOF, git commit -m "explain push -f". Only
+# a real git push (the command word is git, the subcommand is push) is judged,
+# on its own tokens. Anything uncertain (backtick, subshell, comment, here-string,
+# ANSI-C quoting, unknown command word, expansion in the git subcommand, config
+# or alias tricks) returns None and the older whole-command checks below run
+# unchanged. The gate only ever turns a fail-closed deny into an allow when every
+# segment is understood.
+GATE_SAFE = SAFE | {"rex", "sleep", "pwd"}
+GATE_SKIP = {"do", "then", "else", "elif", "if", "while", "until", "!", "{", "}"}
+GATE_DATA = {"for", "select", "case", "done", "fi", "esac"}
+GATE_RISKY = r"\.git/config|\.gitconfig|\.config/git|\bremote\.|\bcore\.|\balias\b|\bmirror\b|\bGIT_"
+GIT_INERT = {"status", "log", "diff", "show", "add", "commit", "fetch", "pull", "checkout",
+             "switch", "restore", "branch", "tag", "stash", "merge", "rev-parse", "rev-list",
+             "ls-files", "ls-remote", "grep", "rm", "mv", "init", "clone", "blame", "describe",
+             "reflog", "shortlog", "cherry-pick", "reset", "clean", "apply", "worktree"}
+GIT_ARG_OPTS = {"-C", "--git-dir", "--work-tree"}
+# Global options the gate understands. Anything else before the subcommand
+# (-c, --config-env, --exec-path, --namespace...) can change what runs: uncertain.
+GIT_GLOBAL_OK = GIT_ARG_OPTS | {"--no-pager", "-P", "--no-optional-locks", "--literal-pathspecs"}
+# Options that run a command (or are abbreviations git accepts for them).
+GIT_EXEC_OPTS = ("--exec", "--upload-pack", "--receive-pack", "--ext-diff", "--textconv")
+
+def gate_body(s, i):
+    # s[i:] follows "$(": return (body, index after the closing paren) or None.
+    depth, j, q = 1, i, None
+    while j < len(s):
+        c = s[j]
+        if c == "\\" and q != "\x27":
+            j += 2; continue
+        if q:
+            if c == q:
+                q = None
+        elif c in "\"\x27":
+            q = c
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return s[i:j], j + 1
+        j += 1
+    return None
+
+def gate_parse(s, subs):
+    # Split s into command segments (quotes kept). Bodies of $(...) become
+    # segments of their own; subs counts them. None when not certain.
+    segs, cur, q, i, pend = [], [], None, 0, []
+    while i < len(s):
+        c = s[i]
+        if q == "\x27":
+            cur.append(c)
+            if c == q:
+                q = None
+            i += 1; continue
+        if c == "\\":
+            cur.append(s[i:i + 2]); i += 2; continue
+        if c == "`" or s.startswith("$((", i) or s.startswith("$\x27", i):
+            return None
+        if s.startswith("$(", i):
+            r = gate_body(s, i + 2)
+            sub = gate_parse(r[0], subs) if r else None
+            if sub is None:
+                return None
+            segs += sub; subs.append(r[0]); cur.append("$S"); i = r[1]; continue
+        if q == "\"":
+            cur.append(c)
+            if c == q:
+                q = None
+            i += 1; continue
+        if c in "\"\x27":
+            q = c; cur.append(c); i += 1; continue
+        if c in "()" or s.startswith(("<<<", "<(", ">("), i):
+            return None
+        if c == "#" and (not cur or cur[-1] in " \t"):
+            return None
+        m = re.match(r"<<(-?)\s*([\x27\"]?)([A-Za-z_][A-Za-z0-9_]*)\2", s[i:]) if c == "<" and s.startswith("<<", i) else None
+        if s.startswith("<<", i) and not m:
+            return None
+        if m:
+            pend.append((m.group(1) == "-", bool(m.group(2)), m.group(3)))
+            cur.append(m.group(0)); i += m.end(); continue
+        if c == "&" and (s[i - 1:i] in ("<", ">") or s[i + 1:i + 2] == ">"):
+            cur.append(c); i += 1; continue   # 2>&1, &>file
+        if c in ";&|\n":
+            if c == "\n" and pend:
+                i += 1
+                for dash, quoted, delim in pend:
+                    body = []
+                    while True:
+                        j = s.find("\n", i)
+                        line = s[i:] if j == -1 else s[i:j]
+                        i = len(s) if j == -1 else j + 1
+                        if (line.lstrip("\t") if dash else line) == delim:
+                            break
+                        if j == -1:
+                            return None   # delimiter never found
+                        body.append(line)
+                    if not quoted and re.search(r"\$\(|\x60", "\n".join(body)):
+                        return None       # unquoted heredoc runs substitutions
+                pend = []
+            else:
+                i += 1
+            segs.append("".join(cur)); cur = []; continue
+        cur.append(c); i += 1
+    if q or pend:
+        return None
+    segs.append("".join(cur))
+    return segs
+
+def gate_judge(seg):
+    # "ok" (understood, nothing forced), "deny", "push" (real non-forced push
+    # that must also pass the substitution rule) or None (not certain).
+    import shlex
+    try:
+        toks = shlex.split(seg)
+    except ValueError:
+        return None
+    pre = seg
+    while toks and (re.match(r"^[0-9]*[<>]", toks[0]) or toks[0] in GATE_SKIP):
+        toks.pop(0)
+    # A VAR=value prefix (GIT_SSH_COMMAND, LD_PRELOAD, PATH...) can make any
+    # command run code, and a bare assignment feeds later segments: uncertain.
+    if toks and re.match(r"^[A-Za-z_][A-Za-z0-9_]*\+?=", toks[0]):
+        return None
+    if not toks or toks[0] in GATE_DATA:
+        return "ok"
+    word = toks[0].split("/")[-1]
+    if word not in GATE_SAFE:
+        return None
+    if word != "git":
+        return "ok"
+    i = 1
+    while i < len(toks) and toks[i].startswith("-"):
+        opt = toks[i].split("=")[0]
+        if opt not in GIT_GLOBAL_OK:
+            return None
+        i += 2 if toks[i] in GIT_ARG_OPTS else 1
+    sub = toks[i] if i < len(toks) else ""
+    if re.search(r"[$\x60{}]", sub) or sub in ("config", "remote"):
+        return None
+    # Only known-inert subcommands are data. rebase -x, submodule foreach,
+    # bisect run, filter-branch, difftool and the like run commands: uncertain.
+    # Long options may be abbreviated (--upload for --upload-pack), and -u is
+    # --upload-pack for clone/fetch/ls-remote (also grouped: -qu).
+    for t in toks[i + 1:]:
+        opt = t.split("=")[0]
+        if t.startswith("-x") or (len(opt) > 2 and any(o.startswith(opt) for o in GIT_EXEC_OPTS)):
+            return None
+        if sub != "push" and re.match(r"^-[A-Za-z]*u", t):
+            return None
+    if sub != "push":
+        return "ok" if sub in GIT_INERT else None
+    if any(re.search(r"[$\x60{}]", re.sub(r"@\{[^{}\s,.]*\}", "", t)) for t in toks):
+        return None
+    text = tame_refs(re.sub(r"[\"\x27\\\\]", "", pre))
+    return "deny" if forced(text) else "push"
+
+def gate():
+    subs = []
+    segs = gate_parse(raw, subs)
+    # Config, alias, mirror or GIT_* anywhere (cp x .git/config; git status)
+    # can change what any git segment runs, push or not: uncertain.
+    if segs is None or re.search(GATE_RISKY, raw):
+        return None
+    verdicts = [gate_judge(s) for s in segs]
+    if None in verdicts:
+        return None
+    if "deny" in verdicts:
+        return True
+    # A substitution beside a push may edit config (cp x .git/config, cat msg):
+    # only pure output commands are let through.
+    if "push" in verdicts and any(
+            not re.match(r"\s*(printf|echo|date)\s[^;&|\n<>]*$", b) for b in subs):
+        return None
+    return False
+
+_g = gate()
+if _g is not None:
+    sys.exit(0 if _g else 1)
+
 # Anything that can hide git, or carry data or config between parts of the
 # command, means the whole command is judged, fail-closed. This runs before
 # looking for a git push segment, because an expansion can hide the word git

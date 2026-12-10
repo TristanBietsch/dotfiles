@@ -159,4 +159,49 @@ check allow 'gh pr view --json pushedAt'
 check allow 'cat "$HOME/.claude/hooks/no-force-push.sh" | wc -l'
 check allow "grep -n remote .git/config; echo \"x: \$(git grep -c -I -E -f <(grep -v '^#' deny.txt) -- . | wc -l)\"; git remote -v | head -2"
 
+# Token gate (false positives seen in practice): words in quoted text, heredoc
+# bodies, rex commands and output-only $(...) are data; real pushes still judged.
+check deny 'command git push -f origin main'
+check deny 'git push origin +HEAD:main'
+check deny 'cd x && git push --force-with-lease'
+check deny '(git push -f)'
+check deny 'git -C ~/dotfiles push --force origin master'
+check deny 'rex rm -force abc && git push -f'
+check deny 'echo "$(git push -f)"'
+check deny $'cat <<EOF\nnotes\nEOF\ngit push -f'
+check deny "git rebase -x 'git push -f' main"
+check deny 'git rebase --exec "git push --force" main'
+check deny "git submodule foreach 'git push -f'"
+check deny "git bisect run sh -c 'git push -f'"
+check allow 'rex reply abc123 -- "please do not push or rebase; never git push --force, use -f? no"'
+check allow 'rex reply abc -- "push $HOME/x then git rebase"'
+check allow 'rex rm -force abc'
+check allow 'rex rm -force abc && git push origin main'
+check allow 'for i in a b; do rex send $i "$(printf "hi\n")"; done; echo push'
+check allow 'for i in a b; do rex send $i "$(printf "hi\n")"; done && git -C ~/dotfiles push origin HEAD:master'
+check allow 'git -C ~/dotfiles push origin HEAD:master && rex rm -force x'
+check allow 'git commit -m "docs: explain push -f ban" && git push origin main'
+check allow 'echo "git push --force is bad"'
+check allow $'cat <<EOF\ngit push --force is blocked\nEOF'
+check allow $'cat > f.md <<\'EOF\'\nnever use --force with push $(x)\nEOF'
+check allow 'grep -f pats push.txt && git push origin feat'
+check allow "node -e 'console.log(!!process.argv[1])' && git push origin main"
+
+# Gate hardening (security review): env assignments, global git options other
+# than -C/--git-dir/--work-tree, upload-pack (and its -u / abbreviated forms)
+# and config-like words anywhere make the gate uncertain for every git
+# segment, not only push, so the strict whole-command checks run.
+check deny "GIT_SSH_COMMAND='sh -c \"git push -f\"' git fetch"
+check deny 'LD_PRELOAD=/tmp/x.so git status && git push -f'
+check deny 'LD_PRELOAD=/tmp/evil.so git status; git push origin main -f'
+check deny 'git -c remote.origin.push=+HEAD:main push'
+check deny "git -c alias.p='push -f' p"
+check deny 'git --config-env=remote.origin.push=X push'
+check deny "git fetch -u 'sh -c \"git push -f\"' origin"
+check deny "git ls-remote --upload-pack='git push -f; git-upload-pack' origin"
+check deny "git ls-remote --upload='git push -f' origin"
+check deny 'env VAR=x git push -f'
+check deny 'cp evil.cfg .git/config; git status; git push -f'
+check deny 'git --exec-path=/tmp/evil status && git push -f'
+
 exit "$fail"
