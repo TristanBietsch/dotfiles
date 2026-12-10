@@ -15,3 +15,4 @@ algorithmic-art	Create generative algorithmic art with p5.js using flow fields.
 mcp-builder	Build an MCP server that wraps our internal weather REST API.
 df	Sync my dotfiles and install whatever they are missing.
 humanizer	This paragraph reads like AI wrote it. Make it sound like a person: "In today's fast-paced landscape, our robust solution seamlessly empowers teams to unlock their full potential."
+alt	I need to pick a queue backend, a retry policy and a deploy target for a new jobs service. Lay out the decisions for me to answer.

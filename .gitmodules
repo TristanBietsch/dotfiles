@@ -1,3 +1,6 @@
 [submodule "zerobrew"]
 	path = zerobrew
 	url = https://github.com/lucasgelfond/zerobrew.git
+[submodule "ascii-aquarium"]
+	path = ascii-aquarium
+	url = https://github.com/Boweii22/ASCII-Aquarium.git
