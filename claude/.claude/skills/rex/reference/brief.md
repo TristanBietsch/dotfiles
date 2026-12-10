@@ -14,13 +14,20 @@ IF BLOCKED: stop and say what you need in your RESULT block. Do not guess and do
 <only when the brief allows commits:> SIGNING: commits are signed through 1Password. If a commit fails with a signing, agent or 1Password error, do not retry, do not pass --no-gpg-sign or change git config. Stop with status: blocked and open: "unlock 1Password, then reply retry".
 LONG OUTPUT: <a file path inside YOU OWN or the cwd>. Anything longer than the RESULT block goes in that file; the manager only sees your last screen.
 
-Finish your final message with a block whose first line is the single word RESULT on its own line, followed by these five lines:
-status: done, blocked or failed
-summary: at most 200 words on what you did and found
+Finish your final message with a block whose first line is the single word RESULT on its own line, followed by these ten lines:
+status: done, blocked, failed or in-progress
+summary: at most 200 words on what you did and found, with SHAs, PR URLs and file paths
 changed: the files you changed, or none
 verify: each check from DONE WHEN, the command you ran, and its result
+left: what is not done, or nothing
+needs: what you need from Tristan (an exact decision or command), or nothing
+uncommitted: paths with uncommitted or unpushed changes you made, or none
+output saved: where your long output lives on disk, or only in this transcript
+safe to remove: yes or no, and why
 open: questions for the manager, or none
 ```
+
+`scripts/status-update.sh` reads status, summary (as DID), left, needs, uncommitted, output saved and safe to remove. A worker whose RESULT has all seven is never sent the status-update ask, so keep these lines in every brief.
 
 ## Signing and logins
 
