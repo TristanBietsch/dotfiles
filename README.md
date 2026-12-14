@@ -162,4 +162,4 @@ Merges: `.gitattributes` unions append-only lists (`skills.tsv`, `Brewfile`, `pa
 - cli: aquarium, bottom, btop, fzf, lsd, w3m, yazi
 - apps/state: agy, claude, codex, ncspot, obsidian, opencode, pi, rmpc, weather
 
-`pi/` links `settings.json`, `models.json` and `extensions/` into `~/.pi/agent`. Login tokens (`auth.json`), `models-store.json` and `sessions/` stay local and are never stowed. Pi writes `settings.json` in place, so changes made in `/settings` show up as a diff here.
+`pi/` links `AGENTS.md` (global rules, ported from `~/.claude/CLAUDE.md`), `settings.json`, `models.json` and `extensions/` into `~/.pi/agent`. Login tokens (`auth.json`), `models-store.json` and `sessions/` stay local and are never stowed. Pi writes `settings.json` in place, so changes made in `/settings` show up as a diff here.

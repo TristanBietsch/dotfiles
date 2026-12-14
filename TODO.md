@@ -1,5 +1,7 @@
 # TODO
 
+- pi: `software-architecture` skill doesn't load (frontmatter `name: ddd:software-architecture` doesn't match its folder). Rename it, or keep it Claude-only. See docs/plans/shared-skills.md
+- pi: layer rules aren't in `pi/.pi/agent/AGENTS.md`. pi reads one AGENTS.md per directory and has no imports.
 - customize rmpc
 - theme: wire remaining apps to theme/ (hackfast). See theme/README.md
   - tmux: generate .tmux-theme.conf, `source-file` it from .tmux.conf
