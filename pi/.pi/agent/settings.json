@@ -1,7 +1,7 @@
 {
-  "lastChangelogVersion": "1.9.0",
-  "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-6-luna",
+  "lastChangelogVersion": "1.10.0",
+  "defaultProvider": "anthropic",
+  "defaultModel": "claude-opus-5-5",
   "packages": [],
   "editorPaddingX": 0,
   "hideThinkingBlock": false,
