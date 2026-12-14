@@ -193,7 +193,8 @@
     "diagram-design@diagram-design": true,
     "academic-research-skills@academic-research-skills": true,
     "obsidian@obsidian-skills": true,
-    "claude-hud@claude-hud": true
+    "claude-hud@claude-hud": true,
+    "postman@claude-plugins-official": true
   },
   "extraKnownMarketplaces": {
     "caveman": {
