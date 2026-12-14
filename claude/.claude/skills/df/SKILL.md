@@ -47,6 +47,7 @@ Run `bash ~/.claude/skills/df/scripts/status.sh`. It runs `git fetch` (its only 
 - submodules
 - drift
 - missing Brewfile packages
+- fish plugins listed in `fish_plugins` that fisher hasn't installed
 - leftovers from the old dotsync
 
 Also run the Step 1 checks that the layer files add.
@@ -56,6 +57,7 @@ Also run the Step 1 checks that the layer files add.
 Show one table, with a row per repo: repo | pull | push | notes. Under it, list:
 - submodules to initialize
 - packages to install
+- fish plugins to install
 - drift to adopt or relink
 - dotsync leftovers to remove
 - anything blocked, with the reason
@@ -87,8 +89,9 @@ Work in this order. When a step fails for one repo, skip the rest of that repo's
     - Arch and FreeBSD: list what's missing from `packages/*.txt` and give the install command, which needs root.
     - NixOS: report only.
     - If `brew` itself is missing, stop and tell the user. Never bootstrap it.
-7. **Claude:** run `~/.local/bin/claude-skills check`. On a FAIL, run `claude-skills sync`, then check again.
-8. **Old dotsync timer** (only if status reported it):
+7. **Fish plugins** (only if status reported missing ones; after step 5 has linked `fish_plugins`): run `fish -c 'fisher update'`. It fetches the pinned plugin tarballs from GitHub into `~/.local/share/fish/fisher`. Report its last line.
+8. **Claude:** run `~/.local/bin/claude-skills check`. On a FAIL, run `claude-skills sync`, then check again.
+9. **Old dotsync timer** (only if status reported it):
     - macOS: `launchctl bootout gui/$(id -u)/local.dotsync; rm -f ~/Library/LaunchAgents/local.dotsync.plist`
     - Linux: `systemctl --user disable --now dotsync.timer; rm -f ~/.config/systemd/user/dotsync.{service,timer}`
     - cron: show the line and have the user remove it with `crontab -e`.
@@ -142,7 +145,7 @@ No recap and no preamble. Give:
 | `~/dotfiles` behind and ahead | No. Rebase rewrites commits and needs signing. Stop. |
 | `~/dotfiles-work`: `./work/sync.sh` | Yes, clean tree only, after this run's scan passed. |
 | Commit anything | Never. The run authors no files, and hand edits are never committed. |
-| Drift adopt or relink, `link.sh`, submodule init, package installs, `claude-skills sync`, removing dotsync leftovers | Never. Report them under "Needs you". |
+| Drift adopt or relink, `link.sh`, submodule init, package installs, fish plugin installs, `claude-skills sync`, removing dotsync leftovers | Never. Report them under "Needs you". |
 | `/df route`, `/df import-org`, `/df macos` | Never |
 
 Stop the whole run, and attempt nothing further, on any of these:

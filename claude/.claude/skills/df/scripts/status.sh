@@ -87,6 +87,17 @@ else
 	echo "  not macOS: compare $(basename "$STOWED")/packages/*.txt with installed packages"
 fi
 
+echo "==> fish plugins"
+plugins=$STOWED/fish/.config/fish/fish_plugins
+if [[ -f $plugins ]] && command -v fish >/dev/null; then
+	# fisher records what it installed in the universal var _fisher_plugins (lowercase).
+	installed=$(fish -c 'printf "%s\n" $_fisher_plugins' 2>/dev/null)
+	while IFS= read -r p; do
+		[[ -z $p || $p == \#* ]] && continue
+		grep -qixF -- "$p" <<<"$installed" || echo "  missing: $p"
+	done <"$plugins"
+fi
+
 echo "==> old dotsync"
 [[ -e $HOME/.local/bin/dotsync || -L $HOME/.local/bin/dotsync ]] && echo "  link present: ~/.local/bin/dotsync"
 [[ -f $HOME/Library/LaunchAgents/local.dotsync.plist ]] && echo "  launchd timer present: local.dotsync"
