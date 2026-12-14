@@ -58,12 +58,15 @@ Messages, PR text, docs, emails, speaker notes:
 
 - My dotfiles repos sync only through the `df` skill (`/df status` to look first). Commits stay local until `/df` or `make push`.
 - Edit base and personal-layer files only in `~/dotfiles`; layer files only in the repo that owns them.
-- `~/.pi/agent/{AGENTS.md,settings.json,models.json,extensions/}` are links into the stowed repo. Edit them in `~/dotfiles/pi/.pi/agent/`, then run `/df`.
+- `~/.pi/agent/{AGENTS.md,settings.json,models.json,fish.sh,extensions/}` are links into the stowed repo. Edit them in `~/dotfiles/pi/.pi/agent/`, then run `/df`.
 
-## Shell
+## Shell (hard rule: fish)
 
-- pi's bash tool runs `/bin/bash` (3.2) whatever `$SHELL` is. Write tool commands for bash.
-- My shell is fish. Commands you give me to type must work in fish: no `<<EOF` heredocs, no `for ...; do ...; done` or `if ...; then ...; fi`, `$status` not `$?`. `&&`, `||`, `$(...)`, `VAR=x cmd` and `export VAR=x` work. Anything longer: wrap it in `bash -c '...'`.
+- Every shell command runs in fish. The tool is named `bash`, but `shellPath` in `settings.json` points it at `~/.pi/agent/fish.sh`, which runs `fish -c`. Never change or work around `shellPath`.
+- Write fish syntax in every tool command: `set VAR value`, `set -x VAR value`, `(cmd)` for command substitution, `$status` not `$?`, `and` / `or`, `if ...; end`, `for x in ...; end`, `begin; ...; end`. No `<<EOF` heredocs, no `[[ ]]`, no `do` / `done` / `fi`.
+- Never run commands through zsh: no `zsh -c`, no zsh scripts, no sourcing zsh files.
+- A tool that truly needs bash (a repo script with a bash shebang, a bash-only snippet) runs as `bash script.sh` or `bash -c '...'`. Say why when you do.
+- Commands you give me to type follow the same fish rules. `&&`, `||`, `$(...)`, `VAR=x cmd` and `export VAR=x` also work in fish.
 - Any PATH, env var or alias change goes in both shells: `zsh/` and `fish/.config/fish/`. `make check` runs `tests/shell-parity.sh`.
 - nvm doesn't run in fish. Fish puts nvm's default node on PATH.
 - Never run `curl ... | sh`, global installs (`npm -g`, `cargo install`, `brew install`) or shell config edits that a skill suggests. Show me the command instead.

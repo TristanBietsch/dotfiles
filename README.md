@@ -54,9 +54,10 @@ git config --file ~/.config/git/os.gitconfig include.path os/<darwin|arch|nixos|
 
 ## pi under fish
 
-`fish/.config/fish/conf.d/env.fish` puts nvm's default node, and with it pi, on PATH. pi's shell tool runs `/bin/bash -c` whatever `$SHELL` is, so fish needs no `shellPath`. tmux switches to fish from `/opt/zerobrew` or `/opt/homebrew` only if that fish actually starts.
+`fish/.config/fish/conf.d/env.fish` puts nvm's default node, and with it pi, on PATH. pi's shell tool runs fish: `shellPath` in `pi/.pi/agent/settings.json` points at `~/.pi/agent/fish.sh`, which runs `fish -c` (hard rule, stated in `pi/.pi/agent/AGENTS.md`). tmux switches to fish from `/opt/zerobrew` or `/opt/homebrew` only if that fish actually starts.
 Ollama's context size is an app setting: `launchctl setenv OLLAMA_CONTEXT_LENGTH 32768`, then quit and reopen Ollama.
 To make fish the login shell, add its path to `/etc/shells`, then run `chsh -s <fish path>`.
+Fish plugins: `fish/.config/fish/fish_plugins` lists them, pinned (`fzf.fish`, `z`). fisher itself is vendored in `functions/fisher.fish` and installs plugins into `~/.local/share/fish/fisher` (`conf.d/fisher.fish`). `/df` runs `fisher update` when one is missing.
 
 ## packages
 
@@ -162,4 +163,4 @@ Merges: `.gitattributes` unions append-only lists (`skills.tsv`, `Brewfile`, `pa
 - cli: aquarium, bottom, btop, fzf, lsd, w3m, yazi
 - apps/state: agy, claude, codex, ncspot, obsidian, opencode, pi, rmpc, weather
 
-`pi/` links `AGENTS.md` (global rules, ported from `~/.claude/CLAUDE.md`), `settings.json`, `models.json` and `extensions/` into `~/.pi/agent`. Login tokens (`auth.json`), `models-store.json` and `sessions/` stay local and are never stowed. Pi writes `settings.json` in place, so changes made in `/settings` show up as a diff here.
+`pi/` links `AGENTS.md` (global rules, ported from `~/.claude/CLAUDE.md`), `settings.json`, `models.json`, `fish.sh` and `extensions/` into `~/.pi/agent`. Login tokens (`auth.json`), `models-store.json` and `sessions/` stay local and are never stowed. Pi writes `settings.json` in place, so changes made in `/settings` show up as a diff here.

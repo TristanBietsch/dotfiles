@@ -18,5 +18,6 @@
     "install",
     "-g",
     "@earendil-works/pi-coding-agent@latest"
-  ]
+  ],
+  "shellPath": "~/.pi/agent/fish.sh"
 }
