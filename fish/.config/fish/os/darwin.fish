@@ -60,6 +60,16 @@ function brew --wraps brew
         command brew $argv
         return
     end
+    # cask named without --cask (e.g. 1password-cli): use brew's API cache; formula wins on clashes
+    set -l api (set -q HOMEBREW_CACHE; and echo $HOMEBREW_CACHE; or echo $HOME/Library/Caches/Homebrew)/api
+    for a in $argv[2..-1]
+        string match -q -- '-*' $a; and continue
+        if grep -qxF -- $a $api/cask_names.txt 2>/dev/null
+            and not grep -qxF -- $a $api/formula_names.txt 2>/dev/null
+            command brew $argv
+            return
+        end
+    end
     switch "$argv[1]"
         case install uninstall list info gc
             zb $argv

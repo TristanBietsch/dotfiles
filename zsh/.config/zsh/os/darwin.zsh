@@ -82,6 +82,16 @@ brew() {
         command brew "$@"
         return
     fi
+    # cask named without --cask (e.g. 1password-cli): use brew's API cache; formula wins on clashes
+    local api="${HOMEBREW_CACHE:-$HOME/Library/Caches/Homebrew}/api" a
+    for a in "${@:2}"; do
+        [[ $a == -* ]] && continue
+        if grep -qxF -- "$a" "$api/cask_names.txt" 2>/dev/null \
+            && ! grep -qxF -- "$a" "$api/formula_names.txt" 2>/dev/null; then
+            command brew "$@"
+            return
+        fi
+    done
     case "$1" in
         install|uninstall|list|info|gc)
             zb "$@"
