@@ -1,0 +1,7 @@
+# Copy to account.muttrc (untracked) and fill in.
+# Password: a Google app password in macOS Keychain, added with:
+#   security add-generic-password -a you@example.com -s neomutt-gmail -w
+set imap_user = "you@example.com"
+set imap_pass = "`security find-generic-password -a you@example.com -s neomutt-gmail -w`"
+set from      = "you@example.com"
+set realname  = "Your Name"

@@ -1,0 +1,23 @@
+#!/bin/sh
+# neomutt wrapper: run the real neomutt under a direct-color TERM so the
+# generated #rrggbb theme (colors.muttrc) works. *-256color terminfo reports
+# only 256 colors, and neomutt then rejects every hex color.
+# Scoped to neomutt only; the shell and tmux keep their own TERM.
+
+case "$TERM" in
+	tmux*|screen*) TERM=tmux-direct ;;
+	xterm*) TERM=xterm-direct ;;
+esac
+export TERM
+
+# Exec the next neomutt on PATH that is not this script.
+self_dir=$(cd "$(dirname "$0")" && pwd -P)
+IFS=:
+for d in $PATH; do
+	[ -x "$d/neomutt" ] || continue
+	[ "$(cd "$d" && pwd -P)" = "$self_dir" ] && continue
+	# shellcheck disable=SC2093
+	exec "$d/neomutt" "$@"
+done
+echo "neomutt: real binary not found on PATH" >&2
+exit 127

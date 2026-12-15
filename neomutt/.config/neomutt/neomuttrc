@@ -1,0 +1,70 @@
+# neomutt: live IMAP to Gmail / Google Workspace.
+# Account details live in account.muttrc next to this file (untracked).
+# Copy account.muttrc.example to account.muttrc and fill it in.
+source ~/.config/neomutt/account.muttrc
+
+# Gmail servers
+set folder    = "imaps://imap.gmail.com:993"
+set smtp_url  = "smtps://smtp.gmail.com:465"
+set smtp_user = $imap_user
+set smtp_pass = $imap_pass
+set ssl_force_tls = yes
+set spoolfile = "+INBOX"
+set postponed = "+[Gmail]/Drafts"
+set trash     = "+[Gmail]/Trash"
+set record    = ""            # Gmail files sent mail itself
+mailboxes =INBOX "=[Gmail]/Sent Mail" =[Gmail]/Drafts =[Gmail]/Starred =[Gmail]/Spam =[Gmail]/Trash
+
+# Live IMAP tuning
+set imap_keepalive = 300
+set mail_check     = 60
+set imap_check_subscribed
+set header_cache     = ~/.cache/neomutt/headers
+set message_cachedir = ~/.cache/neomutt/bodies
+
+# Reading
+set sort = threads
+set sort_aux = reverse-last-date-received
+set use_threads = reverse
+set mailcap_path = ~/.config/neomutt/mailcap
+auto_view text/html
+alternative_order text/plain text/enriched text/html
+set sidebar_visible = yes
+set sidebar_width = 24
+set pager_index_lines = 10
+set pager_stop
+set markers = no
+set date_format = "%y-%m-%d %H:%M"
+set index_format = "%4C %Z %D %-20.20F %s"
+
+# Writing
+set editor = "nvim"
+set edit_headers
+set fast_reply
+set include
+set reverse_name
+set forward_format = "Fwd: %s"
+set delete
+unset confirmappend
+set quit = ask-yes
+
+# Keys (vim-ish)
+bind index,pager g noop
+bind index gg first-entry
+bind index G last-entry
+bind pager gg top
+bind pager G bottom
+bind index,pager \Ck sidebar-prev
+bind index,pager \Cj sidebar-next
+bind index,pager \Co sidebar-open
+bind index,pager B sidebar-toggle-visible
+bind index,pager R group-reply
+macro index,pager gi "<change-folder>=INBOX<enter>" "go to inbox"
+macro index,pager gs "<change-folder>=[Gmail]/Sent Mail<enter>" "go to sent"
+macro index,pager gd "<change-folder>=[Gmail]/Drafts<enter>" "go to drafts"
+# Gmail archive: move out of INBOX to All Mail
+macro index,pager A "<save-message>=[Gmail]/All Mail<enter>" "archive"
+
+# Colors: generated from the hackfast theme by theme/build.sh
+set color_directcolor = yes
+source ~/.config/neomutt/colors.muttrc
