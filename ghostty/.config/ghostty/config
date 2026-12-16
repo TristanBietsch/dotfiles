@@ -20,11 +20,12 @@ auto-update-channel = stable
 
 ## light mode (on). To switch: comment out `config-file = colors` above
 ## (it loads after this file and overrides these), then uncomment the lines below.
-## Solarized Light, crisper text
+## Solarized Light, high contrast: dark text, and minimum-contrast darkens any color too faint to read
 window-theme = light
 background = FDF6E3
-foreground = 586E75
-cursor-color = 586E75
+foreground = 073642
+cursor-color = 073642
+minimum-contrast = 7
 selection-background = EEE8D5
 selection-foreground = 073642
 palette = 0=#073642
