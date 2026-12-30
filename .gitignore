@@ -174,3 +174,6 @@ CLAUDE.layers.md
 mcp*.json
 .mcp*.json
 *.bak*
+
+# Notify.app build output (notify/build.sh)
+notify/build/

@@ -1,4 +1,4 @@
-.PHONY: install update link check push
+.PHONY: install update link check push notify
 
 install:
 	./install.sh
@@ -13,6 +13,10 @@ link:
 
 check:
 	./scripts/check.sh
+
+# Build notify/build/Notify.app (macOS). Install: cp -R notify/build/Notify.app ~/Applications/
+notify:
+	./notify/build.sh
 
 # Push (pre-push runs check), then carry the change downstream when a
 # downstream checkout exists.
