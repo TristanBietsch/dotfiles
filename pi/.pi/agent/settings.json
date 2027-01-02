@@ -3,7 +3,7 @@
   "defaultProvider": "anthropic",
   "defaultModel": "claude-opus-5-5",
   "packages": [],
-  "editorPaddingX": 0,
+  "editorPaddingX": 1,
   "hideThinkingBlock": false,
   "markdown": {
     "mermaid": "streaming"
@@ -12,12 +12,43 @@
   "fullscreenScrollbar": "hidden",
   "fullscreenExitOutput": "resume-hint",
   "fullscreenWheelScrollLines": "auto",
-  "theme": "system",
+  "theme": "hackfast-abyss",
   "selfUpdateCommand": [
     "npm",
     "install",
     "-g",
     "@earendil-works/pi-coding-agent@latest"
   ],
-  "shellPath": "~/.pi/agent/fish.sh"
+  "shellPath": "~/.pi/agent/fish.sh",
+  "enabledModels": [
+    "openai-codex/gpt-6-luna",
+    "ollama/qwen3-32k"
+  ],
+  "modelThinkingLevels": {
+    "openai-codex/gpt-6-luna": "high",
+    "ollama/qwen3-32k": "low"
+  },
+  "quietStartup": true,
+  "compaction": {
+    "modelOverrides": {
+      "ollama/qwen3-32k": {
+        "reserveTokens": 6000,
+        "keepRecentTokens": 8000
+      }
+    }
+  },
+  "notices": {
+    "compactionCosts": true,
+    "cacheMisses": true
+  },
+  "radiusIntroShown": true,
+  "steeringMode": "all",
+  "showHardwareCursor": false,
+  "outputPad": 1,
+  "terminal": {
+    "clearOnShrink": true,
+    "showTerminalProgress": true
+  },
+  "followUpMode": "all",
+  "tuiMode": "fullscreen"
 }
