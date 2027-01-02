@@ -36,6 +36,8 @@ The script detects the platform, then:
 
 Re-run it any time. It is idempotent. `NONINTERACTIVE=1 ./install.sh` answers yes to package-manager prompts.
 
+After `make install`, run `make guard` on any machine with cargo and pi (see [pi guard](#pi-guard)).
+
 ## per-OS config
 
 Shared files stay identical everywhere. Platform-specific settings live in small fragments:
@@ -58,6 +60,14 @@ git config --file ~/.config/git/os.gitconfig include.path os/<darwin|arch|nixos|
 Ollama's context size is an app setting: `launchctl setenv OLLAMA_CONTEXT_LENGTH 32768`, then quit and reopen Ollama.
 To make fish the login shell, add its path to `/etc/shells`, then run `chsh -s <fish path>`.
 Fish plugins: `fish/.config/fish/fish_plugins` lists them, pinned (`fzf.fish`, `z`). fisher itself is vendored in `functions/fisher.fish` and installs plugins into `~/.local/share/fish/fisher` (`conf.d/fisher.fish`). `/df` runs `fisher update` when one is missing.
+
+## pi guard
+
+pi has no permission prompts, so `pi/.pi/agent/extensions/agent-guard.ts` sends every tool call (`{tool, input, cwd}` as JSON) to `~/.local/bin/agent-guard pi` and acts on the `{decision, reason}` it prints. All the rules live in Rust in `agent-guard/` (`make guard` builds and installs it; `cargo test` there covers each rule):
+
+- deny: `git commit`, `push`, `merge`, `revert`, `cherry-pick`, `am`, `pull` and `rebase`, plus `gh api`, `gh pr create` and `gh pr merge` (also through `bash -c`, `eval`, `xargs`, `find -exec`, git aliases, and expansions such as `git pu$(echo s)h`); writing secret files (`~/.ssh`, `~/.secrets*`, `auth.json`, `.env*`, `~/.config/solana/*.json`, `id_*` keys) or printing them; writes into this public repo whose new content matches the private deny list (`DOTFILES_PUBLIC_DENY`, same test as `pre-commit`).
+- ask (pi confirm dialog; denied in `pi -p`, which has no UI): `rm -r` with force, `sudo`, `curl|wget ... | sh`, global installs (`npm -g`, `cargo install`, `brew install`, `pip install` outside a venv), solana/anchor commands aimed at mainnet.
+- It fails closed: if the binary is missing, crashes or prints bad JSON, pi blocks every tool call.
 
 ## packages
 
@@ -101,6 +111,17 @@ To add or update a skill, edit its row in `skills.tsv`, run `claude-skills sync`
 
 `claude plugin install` and `/plugin` replace the `settings.json` link with a plain file. `claude-skills check` flags that, and `sync` re-links it.
 
+## shared skills and rules (pi, Codex, agy)
+
+The `agents/` package shares reviewed skills and one rules file with the other agent CLIs. Claude Code keeps using `~/.claude/skills` and `CLAUDE.md`. The plan is in [docs/plans/shared-skills.md](docs/plans/shared-skills.md).
+
+| What | Source | Linked to |
+|---|---|---|
+| Skills | `agents/.agents/skills/<name>`, a relative link to `claude*/.claude/skills/<name>` | `~/.agents/skills/` (pi and Codex read it; agy through `agy/.gemini/config/skills.json`) |
+| Rules | `agents/.agents/AGENTS.md` | `~/.pi/agent/AGENTS.md`, `~/.codex/AGENTS.md`, `~/.gemini/config/rules/shared-agents.md` |
+
+To share a skill, review it for the other tools, add a `- Shared: <name> — ...` line to the matching `INSTALLED*.md`, add the link, then run `scripts/link.sh` and `claude-skills check`. `check` fails on a link with no review line, on `disable-model-invocation` or `hooks` (Claude-only), on a `name` that differs from the folder, and on a link that is not stowed. Layers add `agents-<layer>/.agents/skills/` the same way. Claude plugin skills and rex skills are not shared.
+
 ## layers
 
 A layer is an optional add-on package named `<base>-<layer>`, e.g. `claude-foo/` or `zsh-foo/`. `scripts/link.sh` finds and stows layers automatically. A downstream repo (a private copy of this one) adds its own layers by adding directories, and pulls this repo with `git merge`.
@@ -118,7 +139,8 @@ Without a layer providing a hook, `layer.sh` falls back: `noop` passes, `deny` b
 ## checks
 
 ```sh
-make check   # shellcheck, JSON, tests/, no Claude state, trufflehog, public leak check
+make check   # shellcheck, JSON, tests/, agent-guard cargo test, no Claude state, trufflehog, public leak check
+make guard   # build agent-guard and install it to ~/.local/bin
 make push    # git push (pre-push runs check), then sync the downstream copy if present
 ```
 
@@ -146,9 +168,11 @@ Merges: `.gitattributes` unions append-only lists (`skills.tsv`, `Brewfile`, `pa
 ## not stowed
 
 - `packages/`, `nix/` — package lists for Arch, FreeBSD and NixOS.
+- `agent-guard/` — Rust crate for the [pi guard](#pi-guard); `make guard` installs the binary to `~/.local/bin`.
 - `docs/` — per-OS install notes, and [Claude Code command notes](docs/claude-code.md).
 - `raycast/` — imported with `defaults import` on macOS, not linked.
 - `theme/` — color source and generator; see `theme/README.md`.
+- `oh-my-zsh/` — submodule; `.zshrc` sources it from this checkout. Update by moving the pin: `git -C oh-my-zsh fetch && git -C oh-my-zsh checkout <sha>`, then commit.
 - `voyager/` — keyboard layout exports. Versioned here, but not linked into `$HOME`.
 - `zerobrew/` — separate project, tracked here.
 - `ascii-aquarium/` — third-party submodule, pinned to a reviewed commit; launched by `aquarium` (package `aquarium/`).
@@ -160,7 +184,9 @@ Merges: `.gitattributes` unions append-only lists (`skills.tsv`, `Brewfile`, `pa
 - terminal: ghostty, tmux
 - git: git, gh
 - windowing/input (macOS): aerospace, karabiner, raycast
-- cli: aquarium, bottom, btop, fzf, lsd, w3m, yazi
+- prompt, history, navigation: starship (same prompt in both shells), atuin (Ctrl-R, local only: no account, no sync), zoxide (`z`, `zi`; `cd` unchanged)
+- zsh framework: Oh My Zsh, pinned submodule `oh-my-zsh/`, no auto-update, no theme, no lib or plugin aliases; custom files in `zsh/.config/zsh/omz/`
+- cli: aquarium, bottom, btop, eza (`ls`, `ll`, `la`, `lt`), fzf, w3m, yazi
 - apps/state: agy, claude, codex, ncspot, obsidian, opencode, pi, rmpc, weather
 
 `pi/` links `AGENTS.md` (global rules, ported from `~/.claude/CLAUDE.md`), `settings.json`, `models.json`, `fish.sh` and `extensions/` into `~/.pi/agent`. Login tokens (`auth.json`), `models-store.json` and `sessions/` stay local and are never stowed. Pi writes `settings.json` in place, so changes made in `/settings` show up as a diff here.

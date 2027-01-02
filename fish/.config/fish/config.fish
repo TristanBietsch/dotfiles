@@ -13,10 +13,10 @@ else
 end
 
 # aliases (same as ~/.zshrc)
-alias ls='lsd --tree --depth 1'
-alias ll='lsd -la'
-alias la='lsd -a'
-alias lt='lsd --tree'
+alias ls='eza_ls --tree --level=1'  # eza_ls: functions/eza_ls.fish
+alias ll='eza_ls -la --time-style=relative'
+alias la='eza_ls -a'
+alias lt='eza_ls --tree'
 alias c='clear'
 alias browse='w3md'
 alias files='y'
@@ -25,9 +25,15 @@ alias ai='ollama run qwen3:30b-a3b'
 alias bottom='btm'
 alias tvm='ssh -4 -p 2222 -i ~/.ssh/beos_local -o IdentitiesOnly=yes tristan@127.0.0.1'
 alias pipes='pipes.sh'
+alias p='pi'
+alias pl='pi --model ollama/qwen3-32k'  # shadows macOS /usr/bin/pl (plist printer)
 alias aqua='aquarium'
 # rex manager window: opens Claude Code blue, then type /rex
 alias rexm="claude '/color blue'"
 alias df-save="$HOME/dotfiles/scripts/df-save"
 
 command -q rex; and rex completion fish 2>/dev/null | source
+
+# same tools as zsh (Oh My Zsh plugins + zsh/.config/zsh/omz/atuin.zsh)
+command -q zoxide; and zoxide init --cmd z fish | source  # z, zi; cd unchanged
+command -q atuin; and atuin init fish | source  # Ctrl-R; config: atuin/.atuin/config.toml

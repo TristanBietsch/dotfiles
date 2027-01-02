@@ -32,8 +32,8 @@ for pkg in fish fish-*; do
 	done < <(cd "$pkg/.config" && find fish -type f)
 done
 
-# Shell-owned, session-specific, or set by this test.
-IGNORE='^(_|FPATH|SHLVL|OLDPWD|PWD|NVM_CD_FLAGS|INFOPATH|MANPATH|LANG|LOGNAME|TERM|HOME|USER|PATH|ZDOTDIR|XDG_CONFIG_HOME)$'
+# Shell-owned, session-specific (atuin, starship), or set by this test.
+IGNORE='^(_|FPATH|ATUIN_SESSION|STARSHIP_SHELL|STARSHIP_SESSION_KEY|SHLVL|OLDPWD|PWD|NVM_CD_FLAGS|INFOPATH|MANPATH|LANG|LOGNAME|TERM|HOME|USER|PATH|ZDOTDIR|XDG_CONFIG_HOME)$'
 clean=(env -i HOME="$HOME" USER="$USER" TERM=xterm-256color)
 zenv=$("${clean[@]}" ZDOTDIR="$zdot" "$(command -v zsh)" -lic env 2>/dev/null </dev/null)
 fenv=$("${clean[@]}" XDG_CONFIG_HOME="$cfg" "$(command -v fish)" -lic env 2>/dev/null </dev/null)

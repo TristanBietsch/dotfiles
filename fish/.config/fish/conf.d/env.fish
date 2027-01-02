@@ -16,7 +16,13 @@ fish_add_path -gPm $HOME/.cargo/bin
 fish_add_path -gPm $HOME/.opencode/bin
 fish_add_path -gaP $HOME/.lmstudio/bin
 set -gx FZF_DEFAULT_OPTS_FILE $HOME/.fzfrc
+set -gx EDITOR nvim
+set -gx VISUAL nvim
 set -gx LG_CONFIG_FILE $HOME/.config/lazygit/config.yml
+# Prompt symbol: ☦ on personal machines; a work machine (it has ~/dotfiles-work) keeps the
+# default ∴ from starship.toml. To go back to ∴ everywhere, delete this line (and zsh's).
+test -d $HOME/dotfiles-work; or set -gx STARSHIP_CONFIG $HOME/.config/starship-cross.toml
+set -gx EZA_CONFIG_DIR $HOME/.config/eza # macOS default is ~/Library/Application Support/eza
 
 # envman (webi) has no fish loader.
 # shortcut: ENV.env and PATH.env are empty here; port their entries if they get any.

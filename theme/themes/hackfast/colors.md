@@ -13,6 +13,8 @@ Base: GitHub Dark Default, pure black background.
 |---|---|---|
 | `bg` | `#000000` |  |
 | `fg` | `#f0f6f6` |  |
+| `term_fg` | `#EBDBB2` |  |
+| `accent` | `#f0f6f6` | `$fg` |
 | `fg_bright` | `#f0f6fc` |  |
 | `fg_dim` | `#8b949e` |  |
 | `border` | `#484f58` |  |
@@ -54,7 +56,7 @@ Base: GitHub Dark Default, pure black background.
 | `light_blue` | `#a5d6ff` |  |
 | `light_green` | `#7ee787` |  |
 
-## roles: files (lsd, LS_COLORS, yazi, neo-tree)
+## roles: files (eza, LS_COLORS, yazi, neo-tree)
 
 | key | value | source |
 |---|---|---|
@@ -89,8 +91,10 @@ Base: GitHub Dark Default, pure black background.
 | `syn_tag` | `#7ee787` | `$light_green` |
 | `syn_comment` | `#8b949e` | `$fg_dim` |
 | `syn_ident` | `#f0f6f6` | `$fg` |
+| `syn_operator` | `#79c0ff` | `$syn_const` |
+| `syn_field` | `#79c0ff` | `$syn_const` |
 
-## icons (Nerd Font glyphs, shared by neo-tree, lsd, yazi)
+## icons (Nerd Font glyphs, shared by neo-tree, yazi)
 
 | key | value | source |
 |---|---|---|

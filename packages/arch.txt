@@ -8,6 +8,7 @@ stow
 zsh
 fish
 starship
+atuin
 unzip # scripts/fonts.sh
 
 # Core daily tools.
@@ -21,7 +22,7 @@ github-cli
 go
 jq
 lazygit
-lsd
+eza
 neovim
 neomutt
 python-pipx

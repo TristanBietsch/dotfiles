@@ -20,6 +20,7 @@ with pkgs; [
   zsh
   fish
   starship
+  atuin
   unzip # scripts/fonts.sh
 
   # Core daily tools.
@@ -33,7 +34,7 @@ with pkgs; [
   go
   jq
   lazygit
-  lsd
+  eza
   marp-cli
   neovim
   neomutt
