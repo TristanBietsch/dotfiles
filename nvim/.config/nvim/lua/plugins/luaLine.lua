@@ -2,6 +2,10 @@ return {
   'nvim-lualine/lualine.nvim',
   config = function()
     local p = require('core.palette')
+    -- Themes with surface_alt get a filled bar and an accent mode block; others stay transparent.
+    local bar = p.surface_alt or 'none'
+    local mode_fg = p.surface_alt and p.bg or p.fg
+    local mode_bg = p.surface_alt and p.accent or 'none'
     local mode = {
       'mode',
       fmt = function(str)
@@ -45,26 +49,26 @@ return {
 
         theme = {
           normal = {
-            a = { fg = p.fg, bg = "none", gui = "bold" },
-            b = { fg = p.fg, bg = "none" },
-            c = { fg = p.fg, bg = "none" },
+            a = { fg = mode_fg, bg = mode_bg, gui = "bold" },
+            b = { fg = p.fg, bg = bar },
+            c = { fg = p.fg, bg = bar },
           },
           insert = {
-            a = { fg = p.fg, bg = "none", gui = "bold" },
+            a = { fg = mode_fg, bg = mode_bg, gui = "bold" },
           },
           visual = {
-            a = { fg = p.fg, bg = "none", gui = "bold" },
+            a = { fg = mode_fg, bg = mode_bg, gui = "bold" },
           },
           replace = {
-            a = { fg = p.fg, bg = "none", gui = "bold" },
+            a = { fg = mode_fg, bg = mode_bg, gui = "bold" },
           },
           command = {
-            a = { fg = p.fg, bg = "none", gui = "bold" },
+            a = { fg = mode_fg, bg = mode_bg, gui = "bold" },
           },
           inactive = {
-            a = { fg = p.fg, bg = "none" },
-            b = { fg = p.fg, bg = "none" },
-            c = { fg = p.fg, bg = "none" },
+            a = { fg = p.fg, bg = bar },
+            b = { fg = p.fg, bg = bar },
+            c = { fg = p.fg, bg = bar },
           },
         },
 

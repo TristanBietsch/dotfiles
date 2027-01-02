@@ -4,7 +4,7 @@
 
 gui:
   theme:
-    activeBorderColor: ["{{fg}}", bold]
+    activeBorderColor: ["{{accent}}", bold]
     inactiveBorderColor: ["{{border}}"]
     searchingActiveBorderColor: ["{{blue}}", bold]
     optionsTextColor: ["{{fg_dim}}"]

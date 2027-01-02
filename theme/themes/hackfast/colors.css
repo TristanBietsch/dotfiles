@@ -2,6 +2,8 @@
 :root {
   --bg: #000000;
   --fg: #f0f6f6;
+  --term-fg: #EBDBB2;
+  --accent: #f0f6f6;
   --fg-bright: #f0f6fc;
   --fg-dim: #8b949e;
   --border: #484f58;
@@ -44,4 +46,6 @@
   --syn-tag: #7ee787;
   --syn-comment: #8b949e;
   --syn-ident: #f0f6f6;
+  --syn-operator: #79c0ff;
+  --syn-field: #79c0ff;
 }

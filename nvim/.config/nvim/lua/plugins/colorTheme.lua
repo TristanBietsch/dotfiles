@@ -5,12 +5,25 @@ return {
   priority = 1000,
   config = function()
     local p = require('core.palette')
+    -- Optional theme keys (surface, line_nr): themes without them keep the github defaults.
+    -- palette.dark comes from the background's luminance (theme/build.sh)
+    local scheme = p.dark and 'github_dark_default' or 'github_light_default'
+    vim.o.background = p.dark and 'dark' or 'light'
+    local ui = {}
+    if p.surface then
+      vim.o.cursorline = true
+      ui.CursorLine = { bg = p.surface }
+      ui.CursorLineNr = { fg = p.accent, style = 'bold' }
+    end
+    if p.line_nr then
+      ui.LineNr = { fg = p.line_nr }
+    end
     require('github-theme').setup({
       options = {
         transparent = true,
       },
       specs = {
-        github_dark_default = {
+        [scheme] = {
           bg1 = p.bg,
           fg1 = p.fg,
           sel0 = p.selection_bg,
@@ -25,8 +38,8 @@ return {
             func = p.syn_func,
             const = p.syn_const,
             number = p.syn_const,
-            operator = p.syn_const,
-            field = p.syn_const,
+            operator = p.syn_operator,
+            field = p.syn_field,
             builtin0 = p.syn_const,
             builtin2 = p.syn_const,
             type = p.syn_type,
@@ -40,7 +53,7 @@ return {
         },
       },
       groups = {
-        github_dark_default = {
+        [scheme] = vim.tbl_extend('force', ui, {
           Cursor = { fg = p.bg, bg = p.cursor },
           StatusLine = { fg = p.fg, bg = 'NONE' },
           StatusLineNC = { fg = p.fg_dim, bg = 'NONE' },
@@ -50,9 +63,9 @@ return {
           NeoTreeDirectoryName = { fg = p.dir },
           NeoTreeRootName = { fg = p.dir, style = 'bold' },
           NeoTreeSymbolicLinkTarget = { fg = p.symlink, style = 'italic' },
-        },
+        }),
       },
     })
-    vim.cmd('colorscheme github_dark_default')
+    vim.cmd('colorscheme ' .. scheme)
   end,
 }
