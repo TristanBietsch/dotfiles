@@ -9,7 +9,7 @@
 #   2. Fonts no package manager ships (OpenMono Nerd): scripts/fonts.sh.
 #   3. Symlink each package (base + layers) into $HOME: scripts/link.sh.
 #   4. Point git at this platform's commit-signing config.
-#   5. macOS only: Raycast preferences, Spotlight shortcuts.
+#   5. macOS only: Raycast preferences, Spotlight shortcuts, menu bar auto-hide.
 #
 # Safe to re-run. If stow finds a file in $HOME that conflicts with a link,
 # it aborts and prints the path — move that file aside and run again.
@@ -138,6 +138,12 @@ macos_settings() {
 		defaults write com.apple.symbolichotkeys AppleSymbolicHotKeys -dict-add "$id" \
 			"<dict><key>enabled</key><false/><key>value</key><dict><key>type</key><string>standard</string><key>parameters</key><array><integer>32</integer><integer>49</integer><integer>$mods</integer></array></dict></dict>"
 	done
+
+	# Reveal the menu bar by moving the cursor to the top edge of the screen.
+	# Takes effect at next login.
+	echo "==> Auto-hiding menu bar"
+	defaults write NSGlobalDomain _HIHideMenuBar -bool true
+
 	/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u
 }
 
