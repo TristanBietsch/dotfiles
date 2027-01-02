@@ -1,7 +1,7 @@
 # window
 # background-opacity = 0.7
 macos-titlebar-style = transparent
-window-theme = dark
+# window-theme (light/dark) comes from `colors`, set by theme/build.sh
 # background-blur-radius = 40
 window-padding-x = 0
 window-padding-y = 0

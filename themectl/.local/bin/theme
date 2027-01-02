@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+# theme — switch every themed app between light, default and dark.
+#
+#   theme                          show current mode, theme and the mode map
+#   theme light|default|dark       build that mode's theme, update rex, reload
+#   theme set <mode> <theme>       choose the theme a mode uses (theme/modes.env)
+#   theme list                     list themes and the modes that use them
+#
+# Mode map: theme/modes.env. Themes: theme/themes/<name>/colors.env.
+# Env: DOTFILES (default ~/dotfiles), THEME_REX_DIR (default ~/.config/rex/themes),
+#      THEME_REX_BIN (default rex),
+#      THEME_PI_SETTINGS (default $DOTFILES/pi/.pi/agent/settings.json).
+
+set -euo pipefail
+
+DOTFILES="${DOTFILES:-$HOME/dotfiles}"
+THEME_DIR="$DOTFILES/theme"
+MODES="$THEME_DIR/modes.env"
+MODE_NAMES=(light default dark)
+REX_DIR="${THEME_REX_DIR:-$HOME/.config/rex/themes}"
+REX="${THEME_REX_BIN:-rex}"
+PI_SETTINGS="${THEME_PI_SETTINGS:-$DOTFILES/pi/.pi/agent/settings.json}"
+
+die() { echo "theme: $*" >&2; exit 1; }
+
+is_mode() { [[ " ${MODE_NAMES[*]} " == *" $1 "* ]]; }
+mode_theme() { sed -n "s/^$1=//p" "$MODES" | head -1; }
+theme_exists() { [[ "$1" =~ ^[a-z0-9_-]+$ ]] && [ -f "$THEME_DIR/themes/$1/colors.env" ]; }
+modes_using() {
+	local m out=()
+	for m in "${MODE_NAMES[@]}"; do [ "$(mode_theme "$m")" = "$1" ] && out+=("$m"); done
+	echo "${out[*]:-}"
+}
+
+[ -f "$MODES" ] || die "missing $MODES"
+
+show() {
+	local active m
+	active="$(tr -d '[:space:]' < "$THEME_DIR/active")"
+	echo "theme: $active (mode: $(modes_using "$active" | sed 's/ /, /g; s/^$/custom/'))"
+	for m in "${MODE_NAMES[@]}"; do printf '  %-8s %s\n' "$m" "$(mode_theme "$m")"; done
+}
+
+list() {
+	local d n u
+	for d in "$THEME_DIR"/themes/*/; do
+		n="$(basename "$d")"
+		u="$(modes_using "$n")"
+		printf '%-18s %s\n' "$n" "${u:+[$u]}"
+	done
+}
+
+set_mode() {
+	local mode="${1:-}" name="${2:-}" tmp
+	is_mode "$mode" || die "bad mode '$mode' (use light, default or dark)"
+	theme_exists "$name" || die "no such theme '$name' (see: theme list)"
+	tmp="$(mktemp "$MODES.XXXXXX")"
+	if grep -q "^$mode=" "$MODES"; then
+		sed "s|^$mode=.*|$mode=$name|" "$MODES" > "$tmp"
+	else
+		{ cat "$MODES"; echo "$mode=$name"; } > "$tmp"
+	fi
+	mv "$tmp" "$MODES"
+	echo "$mode -> $name"
+}
+
+# rex refuses config writes from inside a rex session (exit 6): print the line instead.
+rex_set() {
+	local name="$1" rc=0 line="rex config set theme $1"
+	if [ ! -e "$REX_DIR/$name.yaml" ]; then
+		echo "rex: theme file not linked. run: stow --no-folding -d $DOTFILES -t $HOME rex, then: $line"
+		return
+	fi
+	command -v "$REX" > /dev/null || { echo "rex: not installed. later run: $line"; return; }
+	"$REX" config set theme "$name" > /dev/null 2>&1 || rc=$?
+	case $rc in
+		0) echo "rex: theme set to $name (live reload)" ;;
+		6) echo "rex: inside a rex session. run: $line" ;;
+		*) echo "rex: config set failed (exit $rc). run: $line" ;;
+	esac
+}
+
+# Replace only the top-level "theme" value; every other byte stays. Write in place (the file is a stow link target).
+pi_set() {
+	local f="$PI_SETTINGS" tmp
+	[ -f "$f" ] || { echo "pi: no $f. set theme $1 in pi /settings"; return; }
+	grep -q '^  "theme": "[^"]*"' "$f" || { echo "pi: no theme key in settings. set theme $1 in pi /settings"; return; }
+	tmp="$(mktemp)"
+	sed "s|^\(  \"theme\": \)\"[^\"]*\"|\1\"$1\"|" "$f" > "$tmp"
+	cat "$tmp" > "$f"
+	rm -f "$tmp"
+	echo "pi: theme set to $1 (hot-reload)"
+}
+
+switch() {
+	local mode="$1" name
+	name="$(mode_theme "$mode")"
+	[ -n "$name" ] || die "no theme set for mode '$mode' in $MODES"
+	theme_exists "$name" || die "mode '$mode' uses '$name', which does not exist (theme set $mode <name>)"
+	"$THEME_DIR/build.sh" "$name" > /dev/null
+	echo "built $name ($mode)"
+
+	rex_set "$name"
+	pi_set "$name"
+	if command -v tmux > /dev/null && tmux info > /dev/null 2>&1; then
+		if tmux source-file "$HOME/.tmux.conf" 2> /dev/null; then echo "tmux: reloaded"; else echo "tmux: source-file failed. run: tmux source-file ~/.tmux.conf"; fi
+	fi
+
+	echo "ghostty: press cmd+shift+, to reload"
+	echo "nvim: restart nvim"
+	echo "shells: run exec zsh / exec fish (ls colors)"
+	echo "yazi: restart yazi"
+	echo "lazygit: restart lazygit"
+	echo "starship, atuin: next prompt / next Ctrl-R"
+}
+
+case "${1:-}" in
+	"") show ;;
+	list) list ;;
+	set) shift; set_mode "$@" ;;
+	light | default | dark) switch "$1" ;;
+	-h | --help | help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//' ;;
+	*) die "bad mode '$1' (use light, default, dark, set, list)" ;;
+esac
