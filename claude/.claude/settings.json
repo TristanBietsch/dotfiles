@@ -288,6 +288,7 @@
       }
     }
   },
+  "spinnerTipsEnabled": false,
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "medium"
@@ -315,6 +316,7 @@
   "skipDangerousModePermissionPrompt": true,
   "skipWorkflowUsageWarning": true,
   "theme": "dark",
+  "inputNeededNotifEnabled": true,
   "agentPushNotifEnabled": true,
   "skipAutoPermissionPrompt": true,
   "autoMode": {
@@ -346,5 +348,6 @@
       "Routine on-chain work (per ~/.claude/CLAUDE.md and its layer rules): default to local or test networks; never sign, send, or deploy to a production network without explicit per-action approval; never handle private keys/seed phrases/keypair files"
     ]
   },
-  "voiceEnabled": false
+  "voiceEnabled": false,
+  "remoteControlAtStartup": true
 }
