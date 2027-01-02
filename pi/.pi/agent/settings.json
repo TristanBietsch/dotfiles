@@ -1,9 +1,10 @@
 {
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.12.0",
   "defaultProvider": "claude-bridge",
   "defaultModel": "claude-opus-5-5",
   "packages": [
-    "npm:pi-claude-bridge"
+    "npm:pi-claude-bridge@0.13.4",
+    "npm:pi-claude-bridge-askclaude"
   ],
   "editorPaddingX": 1,
   "hideThinkingBlock": false,
@@ -23,10 +24,19 @@
   ],
   "shellPath": "~/.pi/agent/fish.sh",
   "enabledModels": [
+    "claude-bridge/claude-opus-5-6",
+    "claude-bridge/claude-sonnet-5-6",
+    "claude-bridge/claude-haiku-5-5",
+    "claude-bridge/claude-fable-5-2",
+    "claude-bridge/claude-opus-5-5",
+    "openai-codex/gpt-6.3-astra",
     "openai-codex/gpt-6-luna",
     "ollama/qwen3-32k"
   ],
   "modelThinkingLevels": {
+    "claude-bridge/claude-opus-5-6": "high",
+    "claude-bridge/claude-opus-5-5": "high",
+    "openai-codex/gpt-6.3-astra": "high",
     "openai-codex/gpt-6-luna": "high",
     "ollama/qwen3-32k": "low"
   },
