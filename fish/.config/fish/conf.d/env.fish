@@ -6,7 +6,8 @@
 
 # --- ~/.zprofile
 fish_add_path -gaP $HOME/.docker/bin
-test -x /opt/homebrew/bin/brew; and /opt/homebrew/bin/brew shellenv fish | source
+# cached: `brew shellenv` costs ~15ms per start (functions/_cached_init.fish)
+test -x /opt/homebrew/bin/brew; and _cached_init brew-shellenv /opt/homebrew/bin/brew shellenv fish
 fish_add_path -gPm $HOME/.local/bin
 
 # --- ~/.zshrc
@@ -29,7 +30,10 @@ set -gx EZA_CONFIG_DIR $HOME/.config/eza # macOS default is ~/Library/Applicatio
 test -s $HOME/.config/envman/load.sh; and set -gx ENVMAN_LOAD loaded
 
 # os-specific: os/<darwin|linux|freebsd>.fish
-set -l os_file $__fish_config_dir/os/(uname -s | string lower).fish
+# fish's build target names the OS without forking uname; uname for old fish.
+set -l os (status buildinfo 2>/dev/null | string match -rg '^Target.*-(darwin|linux|freebsd)')
+set -q os[1]; or set os (uname -s | string lower)
+set -l os_file $__fish_config_dir/os/$os.fish
 test -f $os_file; and source $os_file
 
 # nvm has no fish support: put nvm's default node on PATH, as .zshrc does.
@@ -37,10 +41,16 @@ test -f $os_file; and source $os_file
 # back to the newest installed node. functions/nvm.fish runs nvm in bash.
 set -gx NVM_DIR $HOME/.nvm
 if test -d $NVM_DIR/versions/node
-    set -l def (string replace -r '^v' '' -- (cat $NVM_DIR/alias/default 2>/dev/null))
+    # read and the single-match case avoid forking cat and sort
+    set -l def
+    test -r $NVM_DIR/alias/default; and read def <$NVM_DIR/alias/default
+    set def (string replace -r '^v' '' -- $def)
     set -l bins $NVM_DIR/versions/node/v$def*/bin
     set -q bins[1]; or set bins $NVM_DIR/versions/node/*/bin
-    set -q bins[1]; and fish_add_path -gPm (printf '%s\n' $bins | sort -V | tail -1)
+    if set -q bins[2]
+        set bins (printf '%s\n' $bins | sort -V | tail -1)
+    end
+    set -q bins[1]; and fish_add_path -gPm $bins[1]
 end
 
 # ~/.fzf.zsh appends fzf's bin dir

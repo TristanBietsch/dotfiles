@@ -4,8 +4,16 @@ status is-interactive; or return
 set -g fish_greeting
 
 # Starship prompt; the zsh-style ∴ prompt where starship isn't installed.
-if command -q starship
-    starship init fish | source
+if set -l starship (command -s starship)
+    # cached: `starship init` costs ~19ms per start (two processes + psub)
+    _cached_init starship-init $starship init fish --print-full-init
+    # starship's fish_right_prompt runs a second starship process on every
+    # prompt; drop it while starship.toml sets no right_format.
+    set -l cfg $HOME/.config/starship.toml
+    set -q STARSHIP_CONFIG; and set cfg $STARSHIP_CONFIG
+    if functions -q fish_right_prompt; and test -r $cfg
+        string match -qr '^\s*right_format\s*=' <$cfg; or functions -e fish_right_prompt
+    end
 else
     function fish_prompt
         printf '%s@%s %s ∴ ' $USER (prompt_hostname) (prompt_pwd -d 0)
@@ -31,8 +39,7 @@ alias aqua='aquarium'
 # rex manager window: opens Claude Code blue, then type /rex
 alias rexm="claude '/color blue'"
 alias df-save="$HOME/dotfiles/scripts/df-save"
-
-command -q rex; and rex completion fish 2>/dev/null | source
+# rex completions: completions/rex.fish loads them on first `rex <Tab>`
 
 # same tools as zsh (Oh My Zsh plugins + zsh/.config/zsh/omz/atuin.zsh)
 command -q zoxide; and zoxide init --cmd z fish | source  # z, zi; cd unchanged
