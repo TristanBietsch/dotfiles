@@ -1,6 +1,6 @@
 # Shared skills library: spec and plan
 
-Status: plan only. Nothing here is built yet.
+Status (2026-12-10): steps 1-7 built. 19 skills shared; agy follows the links through `skills.json` (`~/.agents/skills`), so the open-decision 2 fallback was not needed. Added a shared rules file, `agents/.agents/AGENTS.md`, linked to pi, Codex and agy.
 
 Goal: one set of reviewed skills that Claude Code, pi, Codex and agy load from the same files, without exposing unreviewed skills to a tool that was never reviewed for them.
 

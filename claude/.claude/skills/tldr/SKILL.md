@@ -28,7 +28,7 @@ Answer with the shortest summary that keeps every fact the user needs. Nothing e
 - **ELI5**: each line says what it does for the user, in plain words, no jargon or acronyms.
 - **as short as possible / shortest**: at most 2 lines.
 - **tldr <feature>**: line 1 what it is, line 2 how it works, line 3 status.
-- **Phone mode**: when the user says "phone", "on my phone", "mobile", or is clearly replying from Remote Control (short typed messages, typos, no code): 1-2 lines, no list, end with the one action they can do from the phone, if any.
+- **Phone mode**: when the user says "phone", "on my phone", "mobile", or is clearly replying from a phone or remote session (short typed messages, typos, no code): 1-2 lines, no list, end with the one action they can do from the phone, if any.
 
 ## Auto tldr
 
@@ -38,7 +38,7 @@ Any reply longer than ~15 lines (excluding code blocks and tables the user asked
 tldr: <one line, ~12 words>. You: <action, if any>.
 ```
 
-Skip it for replies that are already a tldr, for code-only replies, and for questions asked with AskUserQuestion.
+Skip it for replies that are already a tldr, for code-only replies, and for replies that only ask the user a multiple-choice question.
 
 ## Before sending
 

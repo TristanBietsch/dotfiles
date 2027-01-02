@@ -239,11 +239,45 @@ cmd_check() {
 		if [[ -f $f ]]; then ok "hook file exists: $hook"; else ko "hook file missing: $hook"; fi
 	done < <(jq -r '.hooks // {} | .[][] | .hooks[] | .command | select(startswith("bash "))' "$SETTINGS")
 
+	check_shared
+	check_result check
+}
+
+# Skills shared with other agents: each agents*/.agents/skills/<name> link must
+# point at a skill in a claude* package, be portable, carry a review line
+# ("- Shared: <name> ...") in that package's INSTALLED*.md, and be stowed.
+check_shared() {
+	echo "==> Shared skills (agents*/.agents/skills -> ~/.agents/skills)"
+	local link name target fm
+	for link in "$REPO"/agents*/.agents/skills/*; do
+		[[ -L $link || -e $link ]] || continue
+		name=$(basename "$link")
+		target=$(readlink -f "$link" || true)
+		if [[ $target != "$REPO"/claude*/.claude/skills/"$name" || ! -f $target/SKILL.md ]]; then
+			ko "$name: shared link must point at a skill in a claude* package (got ${target:-broken link})"
+			continue
+		fi
+		fm=$(frontmatter "$target/SKILL.md")
+		if ! grep -Fqx "name: $name" <<<"$fm"; then
+			ko "$name: frontmatter name must equal the folder name"
+		elif grep -Eq '^(disable-model-invocation:[[:space:]]*true|hooks:)' <<<"$fm"; then
+			ko "$name: disable-model-invocation and hooks work only in Claude Code; keep it Claude-only"
+		elif ! grep -qs "^- Shared: $name " "$(dirname "$target")"/INSTALLED*.md; then
+			ko "$name: no review line '- Shared: $name ...' in $(dirname "$target")/INSTALLED*.md"
+		elif [[ $(readlink -f "$HOME/.agents/skills/$name") != "$target" ]]; then
+			ko "$name: not stowed into ~/.agents/skills (run: scripts/link.sh)"
+		else
+			ok "$name"
+		fi
+	done
+}
+
+check_result() {
 	if ((FAILS > 0)); then
-		echo "==> check: FAIL ($FAILS)"
+		echo "==> $1: FAIL ($FAILS)"
 		return 1
 	fi
-	echo "==> check: PASS"
+	echo "==> $1: PASS"
 }
 
 # ---------------------------------------------------------------- test
@@ -297,6 +331,7 @@ for dep in git jq tar claude stow; do command -v "$dep" >/dev/null || die "missi
 case ${1:-} in
 sync) cmd_sync ;;
 check) cmd_check ;;
+check-shared) check_shared && check_result check-shared ;;
 test) cmd_test ;;
 _test_one) test_one "$2" "$3" ;;
 *) sed -n '2,9s/^# \{0,1\}//p' "$self"; exit 2 ;;

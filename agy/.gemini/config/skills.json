@@ -1,11 +1,7 @@
 {
   "entries": [
     {
-      "path": "../../.agents/skills"
-    },
-    {
-      "path": "../../.claude/skills",
-      "exclude": ["synced", ".trash"]
+      "path": "~/.agents/skills"
     }
   ]
 }

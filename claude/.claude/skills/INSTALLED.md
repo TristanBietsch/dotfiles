@@ -42,6 +42,25 @@ Layer packages (`claude-<layer>/`) add their own `skills.d/<layer>.tsv`, `trigge
 Skills linked from `agents/.agents/skills/` into `~/.agents/skills/` (read by pi, Codex and, through `skills.json`, agy). One line per skill. No line, no link. Plan: `docs/plans/shared-skills.md`.
 
 - Shared: grilling — pi, Codex, agy (2026-12-10). Markdown only; no Claude-only tools, paths or frontmatter. "Dispatch sub-agents" step degrades to inline lookups where a tool has none.
+- Shared: write-a-prd — pi, Codex, agy (2026-12-10). Markdown only. Files a GitHub issue with `gh`, same as in Claude.
+- Shared: request-refactor-plan — pi, Codex, agy (2026-12-10). Markdown only. Files a GitHub issue with `gh`.
+- Shared: postgres — pi, Codex, agy (2026-12-10). Python scripts, read-only session plus write-keyword filter; credentials file stays outside the repo. Needs `psycopg2-binary`.
+- All `openspec-*` below: needs the `openspec` CLI. `allowed-tools` is ignored outside Claude; "artifact" is OpenSpec's term, not a tool.
+- Shared: openspec-apply-change — pi, Codex, agy (2026-12-10).
+- Shared: openspec-archive-change — pi, Codex, agy (2026-12-10).
+- Shared: openspec-bulk-archive-change — pi, Codex, agy (2026-12-10).
+- Shared: openspec-continue-change — pi, Codex, agy (2026-12-10).
+- Shared: openspec-explore — pi, Codex, agy (2026-12-10).
+- Shared: openspec-ff-change — pi, Codex, agy (2026-12-10).
+- Shared: openspec-new-change — pi, Codex, agy (2026-12-10).
+- Shared: openspec-onboard — pi, Codex, agy (2026-12-10).
+- Shared: openspec-propose — pi, Codex, agy (2026-12-10).
+- Shared: openspec-sync-specs — pi, Codex, agy (2026-12-10).
+- Shared: openspec-update-change — pi, Codex, agy (2026-12-10).
+- Shared: openspec-verify-change — pi, Codex, agy (2026-12-10).
+- Shared: vulnhunter — pi, Codex, agy (2026-12-10). Same risks as above: run `semgrep` only with `--metrics=off`; secret greps print values, so report file:line only. The shared AGENTS.md carries both rules.
+- Shared: zz-code-recon — pi, Codex, agy (2026-12-10). Same risks as above: `trufflehog` only with `--no-verification`, never `gh issue create`, never run its `./scripts/*`. The shared AGENTS.md carries these rules.
+- Shared: tldr — pi, Codex, agy (2026-12-10). Own skill. Claude-only wording (AskUserQuestion, Remote Control) replaced with plain words; behavior unchanged.
 
 ## Update procedure
 
