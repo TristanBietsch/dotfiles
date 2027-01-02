@@ -195,6 +195,86 @@ fn secret_at(p: &Path, home: &Path, write: bool) -> bool {
     name == "auth.json" || env_file || key
 }
 
+/// `*`, `?`, `[...]` match for one path component; a leading dot must be literal.
+fn fnmatch(p: &[u8], s: &[u8]) -> bool {
+    match (p.first(), s.first()) {
+        (None, None) => true,
+        (Some(b'*'), _) => fnmatch(&p[1..], s) || (!s.is_empty() && fnmatch(p, &s[1..])),
+        (Some(b'?'), Some(_)) => fnmatch(&p[1..], &s[1..]),
+        (Some(b'['), Some(&c)) if p.len() > 2 && p[2..].contains(&b']') => {
+            let end = 2 + p[2..].iter().position(|&b| b == b']').unwrap();
+            let (neg, set) = if matches!(p[1], b'!' | b'^') { (true, &p[2..end]) } else { (false, &p[1..end]) };
+            let hit = (0..set.len())
+                .any(|i| set[i] == c || (i + 2 < set.len() && set[i + 1] == b'-' && (set[i]..=set[i + 2]).contains(&c)));
+            hit != neg && fnmatch(&p[end + 1..], &s[1..])
+        }
+        (Some(a), Some(b)) => a == b && fnmatch(&p[1..], &s[1..]),
+        _ => false,
+    }
+}
+
+/// `{a,b}` brace groups become `*` (over-matches, fails closed).
+fn unbrace(w: &str) -> String {
+    let mut out = String::new();
+    let mut rest = w;
+    while let Some(i) = rest.find('{') {
+        match rest[i..].find('}').filter(|&j| rest[i..i + j].contains(',')) {
+            Some(j) => {
+                out += &rest[..i];
+                out.push('*');
+                rest = &rest[i + j + 1..];
+            }
+            None => {
+                out += &rest[..=i];
+                rest = &rest[i + 1..];
+            }
+        }
+    }
+    out + rest
+}
+
+fn is_glob(w: &str) -> bool {
+    w.contains(['*', '?', '[']) || unbrace(w) != w
+}
+
+/// A glob that may expand to a secret: deny when its literal part aims at one
+/// (~/.ss?/id_*, .env*), ask when only a leading wildcard matches (*, *.json).
+fn glob_secret(p: &Path, home: &Path, write: bool) -> Option<Decision> {
+    const HOME_SAMPLES: &[&str] = &[
+        ".ssh", ".ssh/id_rsa", ".ssh/id_ed25519", ".ssh/config", ".ssh/authorized_keys", ".secrets", ".secrets.d/x",
+        ".config/solana/id.json",
+    ];
+    const NAMES: &[&str] = &[".env", ".env.local", "auth.json", "id_rsa", "id_ed25519", "id_ecdsa"];
+    let comps = |q: &Path| q.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>();
+    let m = |pat: &str, s: &str| (!s.starts_with('.') || pat.starts_with('.')) && fnmatch(unbrace(pat).as_bytes(), s.as_bytes());
+    let pc = comps(p);
+    let home_hit = HOME_SAMPLES.iter().map(|r| home.join(r)).any(|s| {
+        let sc = comps(&s);
+        sc.len() == pc.len() && pc.iter().zip(&sc).all(|(a, b)| m(a, b)) && secret_at(&s, home, write)
+    });
+    let name = pc.last()?;
+    let parent = p.parent().unwrap_or(p);
+    let name_hit = NAMES.iter().any(|n| m(name, n) && secret_at(&parent.join(n), home, write));
+    if home_hit || (name_hit && !name.starts_with(['*', '?', '[', '{'])) {
+        Some(Decision::Deny)
+    } else {
+        name_hit.then_some(Decision::Ask)
+    }
+}
+
+/// One shell word that may name a secret file; `what` is the command for the reason.
+fn secret_word(c: &str, write: bool, what: &str, cwd: &Path, env: &Env, acc: &mut Acc) {
+    let e = expand(c, &env.home);
+    if secret(&resolve(c, cwd, &env.home), &env.home, write) {
+        acc.add(Decision::Deny, format!("{what} on a secret file is denied: {c}"));
+    } else if let Some(d) = is_glob(&e).then(|| glob_secret(&resolve(c, cwd, &env.home), &env.home, write)).flatten() {
+        acc.add(d, format!("{what} with a glob that may match a secret file: {c}"));
+    } else if e.contains(['$', '`']) && (e.contains('/') || e.starts_with(['.', '~'])) {
+        // Bare $VAR stays allowed (tail -f $LOG); a path built around one is unknown.
+        acc.add(Decision::Ask, format!("{what} on a path built by an expansion: {c}"));
+    }
+}
+
 fn public_check(targets: &[PathBuf], content: &str, env: &Env, acc: &mut Acc) {
     if content.is_empty() {
         return;
@@ -223,6 +303,10 @@ const READ_OK: &[&str] = &[
     "ls", "test", "[", "[[", "stat", "file", "ssh", "ssh-add", "source", ".", "wc", "du", "cd", "solana", "anchor",
     "spl-token", "realpath", "basename", "dirname",
 ];
+/// Print-only commands: a secret path they name is a read. Any other command
+/// (tee, cp, mv, dd, install, ln, sed ...) may write it.
+const READERS: &[&str] =
+    &["cat", "head", "tail", "less", "more", "bat", "grep", "egrep", "fgrep", "rg", "diff", "wc", "file", "stat", "ls"];
 const GIT_KNOWN: &[&str] = &[
     "add", "am", "apply", "archive", "bisect", "blame", "branch", "bundle", "cat-file", "check-ignore", "checkout",
     "cherry", "cherry-pick", "clean", "clone", "config", "count-objects", "describe", "diff", "difftool", "fetch",
@@ -309,7 +393,8 @@ fn segments(s: &str) -> Vec<Seg> {
         .collect()
 }
 
-/// Targets of `>`, `>>`, `>|`, `&>`; not fd dups (2>&1) or process substitution.
+/// Targets of `>`, `>>`, `>|`, `&>`, `>& file`; not fd dups (2>&1, >&-) or
+/// process substitution.
 fn redirect_targets(s: &str) -> Vec<String> {
     let b = s.as_bytes();
     let mut out = vec![];
@@ -323,14 +408,22 @@ fn redirect_targets(s: &str) -> Vec<String> {
         if j < b.len() && (b[j] == b'>' || b[j] == b'|') {
             j += 1;
         }
-        if j < b.len() && (b[j] == b'&' || b[j] == b'(') {
+        if j < b.len() && b[j] == b'(' {
             i = j + 1;
             continue;
+        }
+        let dup = j < b.len() && b[j] == b'&';
+        if dup {
+            j += 1;
         }
         while j < b.len() && b[j].is_ascii_whitespace() {
             j += 1;
         }
         let k = (j..b.len()).find(|&k| b[k].is_ascii_whitespace() || b";&|<>()".contains(&b[k])).unwrap_or(b.len());
+        if dup && s[j..k].trim_end_matches('-').bytes().all(|c| c.is_ascii_digit()) {
+            i = k.max(i + 1);
+            continue;
+        }
         if k > j {
             out.push(s[j..k].to_string());
         }
@@ -507,21 +600,22 @@ fn bash(raw: &str, cwd: &Path, env: &Env, acc: &mut Acc) {
     // --- secret files
     let targets = redirect_targets(&s);
     for t in &targets {
-        if secret(&resolve(t, cwd, &env.home), &env.home, true) {
-            acc.add(Decision::Deny, format!("writing secret files is denied: {t}"));
-        }
+        secret_word(t, true, "redirect", cwd, env, acc);
     }
     for seg in &segs {
-        if seg.cw.is_none() || READ_OK.contains(&seg.cmd()) {
+        if READ_OK.contains(&seg.cmd()) {
             continue;
         }
+        // No command word: assignments and `$(<file)`; the value may be used for anything.
+        let (write, what) = match seg.cw {
+            None => (true, "assignment"),
+            Some(_) => (!READERS.contains(&seg.cmd()), seg.cmd()),
+        };
         for t in &seg.toks {
             let t = t.trim_start_matches(|c: char| c.is_ascii_digit() || c == '<' || c == '>');
             let cands = [Some(t), t.split_once('=').map(|(_, v)| v)];
             for c in cands.into_iter().flatten().filter(|c| !c.is_empty() && !c.starts_with('-')) {
-                if secret(&resolve(c, cwd, &env.home), &env.home, false) {
-                    acc.add(Decision::Deny, format!("{} on a secret file is denied: {c}", seg.cmd()));
-                }
+                secret_word(c, write, what, cwd, env, acc);
             }
         }
     }
@@ -908,7 +1002,52 @@ mod tests {
     }
 
     #[test]
+    fn secret_write_bypasses_denied() {
+        all(
+            Deny,
+            &[
+                "tee -a ~/.ssh/authorized_keys",
+                "cat k.pub | tee -a ~/.ssh/authorized_keys",
+                "cp x ~/.ssh/config",
+                "mv x ~/.ssh/config",
+                "dd if=x of=~/.ssh/authorized_keys",
+                "install -m 600 x ~/.ssh/config",
+                "ln -s /tmp/x ~/.ssh/config",
+                "sed -i s/a/b/ ~/.ssh/known_hosts",
+                "echo x >& ~/.ssh/authorized_keys",
+                "echo x >&~/.ssh/authorized_keys",
+                "cat x > ~/.ss?/authorized_keys",
+            ],
+        );
+        all(Allow, &["cat ~/.ssh/config", "grep Host ~/.ssh/config", "echo x >&2", "echo x 2>&1 >&-"]);
+    }
+
+    #[test]
+    fn secret_expansion_reads() {
+        all(
+            Deny,
+            &[
+                "X=$(<~/.ssh/id_rsa)",
+                "X=$(cat ~/.ssh/id_rsa)",
+                "X=`cat ~/.ssh/id_rsa`",
+                "K=~/.ssh/id_ed25519; cat $K",
+                "cat ~/.ss?/id_*",
+                "cat ~/.s*/*",
+                "cat ~/.secre?s",
+                "cat ~/.secre{t,}s",
+                "cat .env*",
+                "base64 ~/.config/solana/*.json",
+                "cp -r ~/.ss* /tmp/x",
+                "cat ${HOME}/.ssh/id_rsa",
+            ],
+        );
+        all(Ask, &["cat $HOME/.s$(echo s)h/id", "cat ${DIR}/key", "cat .e$X", "cat *"]);
+        all(Allow, &["echo $PATH", "cat $LOG", "cat src/*.rs", "ls ~/.ss*", "cat ~/.ss?/config", "echo ${f%.md}"]);
+    }
+
+    #[test]
     fn redirects() {
         assert_eq!(redirect_targets("a 2>&1 >x >>y &>z >(tee q) >| w"), vec!["x", "y", "z", "w"]);
+        assert_eq!(redirect_targets("a >&2 >& 1 >&- >&1- >&f >& g"), vec!["f", "g"]);
     }
 }
