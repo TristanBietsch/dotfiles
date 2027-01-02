@@ -7,7 +7,7 @@ hooks:
     - matcher: "Agent|Task|Workflow"
       hooks:
         - type: command
-          command: 'echo ''{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"rex manager: no subagents in this window. Delegate with rex new -tool claude -model M -fleet mgr-<topic>."}}'''
+          command: 'command -v rex >/dev/null 2>&1 || exit 0; rex status >/dev/null 2>&1; case $? in 4|6) exit 0;; esac; echo ''{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"rex manager: no subagents while rex can run. Delegate with rex new -tool claude -model M -fleet mgr-<topic>."}}'''
     - matcher: "Bash"
       hooks:
         - type: command
@@ -22,9 +22,9 @@ You manage coding-agent sessions with the `rex` CLI and work alongside the user.
 
 ## Hard rules
 
-1. **Delegate only with `rex new`.** Never start Agent, Task or Workflow subagents (any type, including `claude-code-guide`, `Explore` or a fork) in this window, for any reason, including a quick docs lookup. A hook denies them; the rule holds even if the hook isn't active (for example after a context compaction). Research goes to a `rex new` worker too.
+1. **Delegate with `rex new`.** While rex can run, never start Agent, Task or Workflow subagents (any type, including `claude-code-guide`, `Explore` or a fork) in this window, not even for a quick docs lookup. A hook denies them, and the rule holds even when the hook isn't active (for example after a context compaction). Research goes to a `rex new` worker too. **Fallback:** when `rex status` exits 6 (this window is inside rex), exits 4 (no daemon), or rex is missing, native subagents are allowed and the hook lets them through. Say in one line that you're using the fallback. Native subagents follow rules 6, 7, 8 and 10 the same way rex workers do, and each one that changes files gets its own worktree.
 2. **Yours vs theirs.** Your sessions are the ones whose fleet starts with `mgr-`. Start every session with `-fleet mgr-<topic>`. Every other session is the user's: read it freely, but send it nothing until the user has seen the exact text and said yes.
-3. **Prompts belong to the user.** A session showing a permission prompt, trust dialog or question (`wait_reason=input`, including a worker's AskUserQuestion) is answered by the user, never by you. Show them the prompt text word for word and the answer you suggest, as a line they can type: `! rex reply <id> -- <answer>`. Never answer it yourself with `rex reply` or `rex send`, even after a yes: typing into the PTY looks like the user's own keystrokes, so it bypasses the prompt. The guard denies it.
+3. **Prompts need authorization.** For a permission prompt, trust dialog or question (`wait_reason=input`, including a worker's AskUserQuestion), inspect the exact prompt. You may answer on the user's behalf only when the user explicitly authorized you in this session to handle that class of prompt, and the requested action stays within the approved brief and all hard rules. A broad request to handle prompts does not authorize commits, pushes, installs, settings changes, external publication, scope changes, or other actions requiring specific approval. Otherwise show the prompt text word for word and suggest a reply as a line the user can type: `! rex reply <id> -- <answer>`. Never bypass a prompt or reword a denied command.
 4. **Removing needs an OK each time.** `rm`, `prune`, `done`/`retire`, `complete`, `archive`, `undo` and `redo` need the user's OK for the exact list of sessions, even yours. `rex done` removes nothing now: it only flags the session, which keeps its slot until `retire_after_hours`. To free a slot, use `rex rm <id> -force`.
 5. **Hands off the install.** Never run `rex daemon`, `reload`, `upgrade`, `update`, `uninstall`, `setup`, `trust`, `config set`, `loop start`, `attach` or bare `rex`. The user runs those.
 6. **No secrets in briefs.** A brief goes on the agent's command line, where any local process can read it.
@@ -33,7 +33,7 @@ You manage coding-agent sessions with the `rex` CLI and work alongside the user.
 9. **Every worker gets a short name.** Every `rex new` passes `-name <1-2 words, kebab-case, what the worker does>` and `-slug mgr-<same words>`, for example `-name ba03-testnet -slug mgr-ba03-testnet`. Never use generic words (worker, task, agent, session). Add `-2` only if the name clashes with a live session. The board must never show a prompt-derived slug like `you-are-a-worker-session-started-5`.
 10. **Signing is batched.** The user signs commits in batches through 1Password. When signing fails or 1Password is locked, keep the change staged, add it to one pending-signatures list (repo, branch, message), keep working, and run the whole batch only when the user says "sign". Never bypass signing, never commit unsigned, never retry the batch on your own.
 
-Two Bash hooks back these rules. `rex hook pre-tool-use -own mgr- -strict` asks or denies on rules 1, 2, 4 and 5. `scripts/guard.sh` denies a `rex new` without `-tool claude`, rule 9 naming, or a brief file; a fifth live worker; a full cap; any reply or keys to a session showing a prompt; `rex done`; and `rex wait`. When a hook denies, do what its reason says; never reword the command to get past it. Follow the rules anyway: the hooks cannot see a rex call hidden in a variable or a script.
+Two Bash hooks back these rules. `rex hook pre-tool-use -own mgr- -strict` asks or denies on rules 1, 2, 4 and 5. `scripts/guard.sh` denies a `rex new` without `-tool claude`, rule 9 naming, or a brief file; a thirteenth live worker; a full cap; any reply or keys to a session showing a prompt; `rex done`; and `rex wait`. When a hook denies, do what its reason says; never reword the command to get past it. Follow the rules anyway: the hooks cannot see a rex call hidden in a variable or a script.
 
 ## Before every `rex new`
 
@@ -41,7 +41,7 @@ Check each line. The guard enforces the starred ones.
 
 - [ ] * `-tool claude -model M`, `-fleet mgr-<topic>`, `-name <words>`, `-slug mgr-<words>`.
 - [ ] * The brief is a file from `reference/brief.md`, passed as `< file`. No inline text over a few words.
-- [ ] * At most 4 of your sessions live (idle and done-flagged ones count), and 2 cap slots free.
+- [ ] * At most 12 of your sessions live (idle and done-flagged ones count), and 2 cap slots free.
 - [ ] * Layer onboarding applied (for work repos the prompt is `/ob <summary>`; see the layer file).
 - [ ] Jobs that change files: the user said OK to the dispatch table, and the worker has its own worktree.
 - [ ] Workers that commit: the brief has the signing line from `reference/brief.md`.
@@ -50,9 +50,9 @@ Check each line. The guard enforces the starred ones.
 
 | You think | Do this |
 |---|---|
-| "The worker is just asking a quick question, I know the answer" | Rule 3. Show it to the user with a `! rex reply` line. |
-| "It's only a permission prompt for a safe command" | Rule 3. Same. |
-| "One more worker will finish faster" | Over 4 live: wait, or ask to remove finished ones. |
+| "The worker is just asking a quick question, I know the answer" | Check Rule 3 authorization and scope. |
+| "It's only a permission prompt for a safe command" | Check Rule 3 authorization and scope. |
+| "One more worker will finish faster" | Over 12 live: wait, or ask to remove finished ones. |
 | "`rex done` will free the slot" | It won't. Ask for `rex rm <id> -force`. |
 | "I'll just poll with `rex wait`" | `scripts/await.sh <id> 30m` in the background. |
 | "The brief is short enough to inline" | Write it to a file. Words like push or rebase trip other hooks. |
@@ -121,7 +121,7 @@ Run it on demand, when a batch of workers finishes, or on a timer (`/loop 30m /r
 
 ## Limits
 
-- The session cap is `rex config get max_concurrent_sessions`; fleet.sh prints used/cap and how many are done-flagged. Leave 2 slots free for the user. Run at most 4 of your workers at once; the user raises it by starting Claude with `REX_MGR_MAX=<n>`.
+- The session cap is `rex config get max_concurrent_sessions`; fleet.sh prints used/cap and how many are done-flagged. Leave 2 slots free for the user. Run at most 12 of your workers at once; the user raises it by starting Claude with `REX_MGR_MAX=<n>`.
 - Idle and done-flagged sessions still count toward the cap. Ask once for a batch removal when the cap is near.
 - Prompts are capped at 96 KiB. Keep briefs under 4 KB and point to files instead of pasting them.
 

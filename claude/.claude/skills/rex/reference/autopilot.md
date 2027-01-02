@@ -4,7 +4,7 @@ Read this when the user says they are away, busy, in a meeting, or "keep going w
 
 ## You may do alone
 
-1. Start read-only workers (lookups, research, reviews, checkers) within the limit of 4 live workers.
+1. Start read-only workers (lookups, research, reviews, checkers) within the limit of 12 live workers.
 2. Run await.sh and result.sh, read transcripts, and verify results by re-running their checks.
 3. Send follow-ups to your own `mgr-` workers that keep them inside their approved brief: "send your RESULT block", "the test you skipped is in DONE WHEN, run it", "stop and report".
 4. Start a file-changing worker only if the user approved that exact dispatch-table row before leaving.

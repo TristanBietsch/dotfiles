@@ -3,10 +3,8 @@
 # `rex hook pre-tool-use` and denies what that hook lets through:
 #   rex new    without -tool claude, a short -name, -slug mgr-<name> and
 #              -fleet mgr-*; a brief typed inline; more than REX_MGR_MAX
-#              (default 4) live mgr- workers; fewer than 2 free slots; a
+#              (default 12) live mgr- workers; fewer than 2 free slots; a
 #              Layer-defined onboarding prefix missing (rex.*.onboard files).
-#   rex reply / rex send to a session showing a prompt or question
-#              (wait_reason=input): the user answers those, with `! rex reply`.
 #   rex done / retire: only a flag; the session still counts toward the cap.
 #   rex wait:  use scripts/await.sh in the background instead.
 # Any command over 400 characters that runs rex new or rex reply is denied:
@@ -92,7 +90,7 @@ check_new() {
   # Slots.
   local json cap max mine total
   json=$(ls_json) || ask "cannot list sessions to check the worker limit; check it yourself."
-  max=${REX_MGR_MAX:-4}
+  max=${REX_MGR_MAX:-12}
   mine=$(printf '%s' "$json" | jq '[.data[]? | select((.fleet // "") | startswith("mgr-"))
     | select(.state == "queued" or .state == "working" or .state == "needs_input")] | length')
   total=$(printf '%s' "$json" | jq '[.data[]?] | length')
@@ -102,16 +100,6 @@ check_new() {
   cap=$(rex config get max_concurrent_sessions 2>/dev/null | sed -n 's/.* value=\([0-9][0-9]*\).*/\1/p')
   if [ -n "$cap" ] && [ "$total" -ge $((cap - 2)) ]; then
     deny "$total/$cap sessions used; 2 slots stay free for the user. Ask the user to OK removing finished sessions (rex rm <id> -force)."
-  fi
-}
-
-check_write() {
-  local verb=$1 sel=$2 json reason
-  json=$(ls_json) || return 0 # rex hook pre-tool-use already asks when it cannot list
-  reason=$(printf '%s' "$json" | jq -r --arg s "$sel" \
-    '[.data[]? | select(.short_id == $s or .id == $s or .slug == $s)][0].wait_reason // ""')
-  if [ "$reason" = input ]; then
-    deny "session $sel shows a permission prompt or question (wait_reason=input). Rule 3: show the user the prompt text word for word and your suggested answer; the user answers it by typing ! rex reply $sel -- <answer> (do not run rex $verb yourself)."
   fi
 }
 
@@ -134,7 +122,7 @@ run_hook() {
     verb=${2:-}
     case $verb in
       new) check_new "$seg" ;;
-      reply | send) [ -n "${3:-}" ] && check_write "$verb" "$3" ;;
+      reply | send) ;;
       done | retire) deny "rex done only flags a session; it stays live and counts toward the cap until retire_after_hours. To free a slot, ask the user to OK rex rm <id> -force for the exact list (rule 4)." ;;
       wait) deny "do not loop on rex wait. Run ${SKILL_DIR}/scripts/await.sh <id> 30m with run_in_background, one per worker, then ${SKILL_DIR}/scripts/result.sh <id>." ;;
     esac
@@ -182,8 +170,8 @@ self_test() {
     "three|deny|rex new -tool claude -model sonnet -fleet mgr-t -name ba03-testnet -slug ba03-testnet -cwd /tmp -- hi"
     "three|deny|rex new -model sonnet -fleet mgr-t -name ba03-testnet -slug mgr-ba03-testnet -- hi"
     "four|deny|$good < $tmp/plain.txt"
-    "three|deny|rex reply bb22 -- 1"
-    "three|deny|rex send bb22 < $tmp/plain.txt"
+    "three|allow|rex reply bb22 -- 1"
+    "three|allow|rex send bb22 < $tmp/plain.txt"
     "three|deny|rex done cc33"
     "three|deny|rex wait cc33 -until needs_input -timeout 10m"
     "three|deny|$long"
