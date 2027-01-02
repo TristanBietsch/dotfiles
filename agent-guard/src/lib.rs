@@ -278,21 +278,30 @@ fn secret_word(c: &str, write: bool, what: &str, cwd: &Path, env: &Env, acc: &mu
     }
 }
 
+const WALKERS: &[&str] = &[
+    "grep", "egrep", "fgrep", "zgrep", "rgrep", "rg", "ag", "ack", "cp", "scp", "diff", "find", "git", "rsync", "tar",
+    "bsdtar", "gtar", "zip", "7z", "ditto", "rclone", "restic", "borg",
+];
+
 /// Commands that read whole directory trees (grep -r ~ reads ~/.ssh).
 fn walks(seg: &Seg) -> bool {
     let a = seg.args();
     let short = |c: char| a.iter().any(|t| t.starts_with('-') && !t.starts_with("--") && t.contains(c));
-    let rec = short('r') || short('R') || seg.has("--recursive");
+    // GNU takes any unambiguous prefix of a long option (--recur, --arch).
+    let long = |full: &str, min: usize| {
+        a.iter().any(|t| t.split('=').next().is_some_and(|o| o.len() >= min && full.starts_with(o)))
+    };
+    let rec = short('r') || short('R') || long("--recursive", 5);
     match seg.cmd() {
         "grep" | "egrep" | "fgrep" | "zgrep" => {
-            rec || seg.has("--dereference-recursive")
-                || seg.has("--directories=recurse")
+            rec || long("--dereference-recursive", 5)
+                || (long("--directories", 4) && a.iter().any(|t| t.ends_with("=recurse")))
                 || a.windows(2).any(|w| w[0] == "-d" && w[1] == "recurse")
         }
-        "cp" | "scp" => rec || short('a') || seg.has("--archive"),
+        "cp" | "scp" => rec || short('a') || long("--archive", 4),
         "diff" => rec,
-        "find" => a.iter().any(|t| t.starts_with("-exec") || t.starts_with("-ok")),
-        "git" => seg.has("grep") && seg.has("--no-index"),
+        "git" => seg.has("--no-index"),
+        "find" => true,
         "rgrep" | "rg" | "ag" | "ack" | "rsync" | "tar" | "bsdtar" | "gtar" | "zip" | "7z" | "ditto" | "rclone"
         | "restic" | "borg" => true,
         _ => false,
@@ -347,27 +356,22 @@ fn tree_check(seg: &Seg, cwds: &[PathBuf], env: &Env, acc: &mut Acc) {
         }
     }
     if cmd == "git" {
-        words.retain(|w| *w != "grep");
+        words.retain(|w| !["grep", "diff"].contains(w));
     }
-    let target_dir = args.iter().any(|t| t == "-t" || t.starts_with("--target-directory"));
+    // Any -...t... cluster or --t... prefix may be -t/--target-directory: then the last word is a source.
+    let target_dir = args.iter().any(|t| t.starts_with("--t") || (t.starts_with('-') && !t.starts_with("--") && t.contains('t')));
     if matches!(cmd, "cp" | "scp" | "rsync" | "ditto") && !target_dir {
         words.pop(); // destination is written, not read
     }
     let mut paths: Vec<PathBuf> = vec![];
-    if matches!(cmd, "grep" | "egrep" | "fgrep" | "zgrep" | "rgrep" | "rg" | "ag" | "ack" | "git") {
-        // The first positional is the pattern unless -e/-f give it. With no
-        // clear path after it the walk starts in the cwd (fails closed).
-        let pat_flag = args.iter().any(|t| t == "-e" || t == "-f" || t.starts_with("--regexp") || t.starts_with("--file"));
-        let clear = |w: &&str| {
-            [".", ".."].contains(w) || w.contains('/') || w.starts_with('~') || cwds.iter().any(|d| d.join(w).exists())
-        };
-        if !words.iter().skip(usize::from(!pat_flag)).any(clear) {
-            paths.extend(cwds.iter().cloned());
-        }
+    if matches!(cmd, "grep" | "egrep" | "fgrep" | "zgrep" | "rgrep" | "rg" | "ag" | "ack" | "git" | "find") {
+        // Patterns and option values can't be told from paths here, so the
+        // walk may start in the cwd (fails closed; only bites when cwd holds secrets).
+        paths.extend(cwds.iter().cloned());
     }
     for w in &words {
         let e = expand(w, &env.home);
-        if e.contains(['$', '`']) || e.starts_with('~') {
+        if e.contains(['$', '`']) || e.starts_with('~') || (unbrace(w) != *w && w.contains(['/', '~'])) {
             acc.add(Decision::Ask, format!("{cmd} over a directory built by an expansion: {w}"));
         }
         paths.extend(cwds.iter().map(|d| resolve(w, d, &env.home)));
@@ -704,13 +708,21 @@ fn bash(raw: &str, cwd: &Path, env: &Env, acc: &mut Acc) {
     // --- secret files
     // Every dir the command may run in: the start dir plus each cd/pushd target
     // (an unknown target counts as home). Relative paths are checked in all.
+    // A cd may fail or run in a subshell, so a relative target resolves against
+    // every dir seen so far; past 64 dirs, relative targets count as home.
     let mut cwds = vec![cwd.to_path_buf()];
     for seg in segs.iter().filter(|g| matches!(g.cmd(), "cd" | "pushd")) {
-        let d = match seg.args().iter().find(|a| !a.starts_with('-')).map(|a| expand(a, &env.home)) {
-            Some(a) if !a.contains(['$', '`']) && !a.starts_with('~') => resolve(&a, cwds.last().unwrap(), &env.home),
-            _ => env.home.clone(),
+        let new: Vec<PathBuf> = match seg.args().iter().find(|a| !a.starts_with('-')).map(|a| expand(a, &env.home)) {
+            Some(a) if !a.contains(['$', '`']) && !a.starts_with('~') && (a.starts_with('/') || cwds.len() <= 64) => {
+                cwds.iter().map(|d| resolve(&a, d, &env.home)).collect()
+            }
+            _ => vec![env.home.clone()],
         };
-        cwds.push(d);
+        for d in new {
+            if !cwds.contains(&d) {
+                cwds.push(d);
+            }
+        }
     }
     let targets = redirect_targets(&s);
     for t in &targets {
@@ -733,10 +745,19 @@ fn bash(raw: &str, cwd: &Path, env: &Env, acc: &mut Acc) {
             for c in cands.into_iter().flatten().filter(|c| !c.is_empty() && !c.starts_with('-')) {
                 for d in &cwds {
                     secret_word(c, write, what, d, env, acc);
+                    // Catch-all for walks this parser misses (xargs, quoted ; splits, unknown tools).
+                    if holds_secrets(&resolve(c, d, &env.home), &env.home) {
+                        acc.add(Decision::Ask, format!("{what} names a directory holding secret files: {c}"));
+                    }
                 }
             }
         }
-        tree_check(seg, &cwds, env, acc);
+        // A walker may sit behind a wrapper with option values (timeout -s KILL 5 grep -r).
+        if let Some(cw) = seg.cw {
+            for i in (cw..seg.toks.len()).filter(|&i| WALKERS.contains(&base(&seg.toks[i]))) {
+                tree_check(&Seg::new(seg.toks[i..].to_vec()), &cwds, env, acc);
+            }
+        }
     }
 
     // --- public repo deny list, for commands that write
@@ -1184,7 +1205,7 @@ mod tests {
         );
         all(
             Allow,
-            &["grep -rn x .", "rg x src", "rg x", "cp -r src ~/", "grep x ~/notes.md", "tar czf x.tgz src", "cp -r ~/proj /tmp/p"],
+            &["grep -rn x .", "rg x src", "rg x", "grep x ~/notes.md", "tar czf x.tgz src", "cp -r ~/proj /tmp/p"],
         );
         let home = |c: &str| decide("bash", &json!({ "command": c }), Path::new("/nohome/u"), &env()).decision;
         assert_eq!(home("grep -r x"), Deny);
@@ -1192,7 +1213,33 @@ mod tests {
         assert_eq!(home("rg x 2>/dev/null"), Deny);
         assert_eq!(home("grep -rn -A 3 x"), Deny);
         assert_eq!(home("grep -r -e x -e y"), Deny);
-        assert_eq!(home("rg x ./proj"), Allow);
+        // Fails closed: a search started in home may walk home whatever its operands.
+        assert_eq!(home("rg x ./proj"), Deny);
+    }
+
+    // Findings from the automated reviews of 1377be5.
+    #[test]
+    fn walk_review_bypasses() {
+        all(
+            Deny,
+            &[
+                "cd ~ && grep -r -e a/b",
+                "cd ~ && rg --hidden x -g '**/*'",
+                "cp -rt /tmp/x ~",
+                "cp -r -t/tmp/x ~",
+                "cp -r --target=/tmp/x ~",
+                "find ~ -type f | xargs cat",
+                "git diff --no-index /tmp/empty ~",
+                "grep --recur x ~",
+                "grep --dir=recurse x ~",
+                "cp --arch ~ /tmp/x",
+                "timeout -s KILL 5 grep -r x ~",
+                "cd nope; cd ..; rg x",
+                "(cd src); cd ..; rg x",
+            ],
+        );
+        all(Ask, &["grep -r x {~,/tmp}", "grep -r 'a;b' ~", "cp -r src ~/", "git -C ~ status"]);
+        all(Allow, &["find . -name '*.rs'", "cd src && rg x", "cp -rt /tmp/x src", "git diff --no-index a b"]);
     }
 
     // Findings from the automated review of the first recursive-reads commit.
