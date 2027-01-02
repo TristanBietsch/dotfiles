@@ -8,8 +8,9 @@
 
 ## Delegation (hard rule)
 
-- Never start a native Claude Code subagent: no Agent, Task or Workflow tool, no fork, no agent teams. This holds always, not only under `/rex`. Docs lookups and research count too.
-- Any subagent, worker or fleet goes through `rex new` (with `-fleet mgr-<topic>` when acting as the rex manager). If rex can't do the job, ask me; never fall back to the native tools.
+- rex comes first. Any subagent, worker or fleet goes through `rex new` (with `-fleet mgr-<topic>` when acting as the rex manager). Docs lookups and research count too.
+- Fallback: when rex can't run, because `rex status` exits 6 (this window is inside a rex session), exits 4 (no daemon) or rex is missing, use native Claude Code subagents (Agent, Task or Workflow). Tell me in one line that it's the fallback. Native subagents follow the same rules rex workers do: no commits, pushes or signing unless I approved it, and every change goes in its own worktree.
+- rex is running but can't do a particular job? Ask me. Don't use the fallback for that.
 
 ## Security scan skills
 
