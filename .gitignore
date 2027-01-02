@@ -177,3 +177,6 @@ mcp*.json
 
 # neomutt per-machine account (holds address)
 neomutt/.config/neomutt/account.muttrc
+
+# rex no-approval override: personal machine only, never synced to work
+rex/.config/rex/tools.yaml
