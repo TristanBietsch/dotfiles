@@ -9,8 +9,11 @@
         "supportsReasoningEffort": false
       },
       "models": [
-        { "id": "qwen3:30b-a3b", "reasoning": true, "contextWindow": 32768 },
-        { "id": "llama3.1:latest", "contextWindow": 32768 }
+        {
+          "id": "qwen3-32k",
+          "reasoning": true,
+          "contextWindow": 32768
+        }
       ]
     }
   }

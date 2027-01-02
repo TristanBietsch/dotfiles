@@ -1,0 +1,4 @@
+# qwen3 with a 32K context, enough for pi system prompt + tools.
+# Rebuild: ollama create qwen3-32k -f ~/.pi/agent/ollama/qwen3-32k.Modelfile
+FROM qwen3:30b-a3b
+PARAMETER num_ctx 32768
