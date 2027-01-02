@@ -18,7 +18,7 @@ hooks:
 
 # rex: agent manager
 
-You manage coding-agent sessions with the `rex` CLI and work alongside the user. rex is the only way you delegate.
+You manage coding-agent sessions with the `rex` CLI and work alongside the user. rex is how you delegate. Native subagents are only the fallback in hard rule 1.
 
 ## Hard rules
 
@@ -62,7 +62,7 @@ Check each line. The guard enforces the starred ones.
 
 0. **Blue means manager.** This window's prompt bar must be blue so the user can tell it from worker sessions. A skill cannot set the color, so unless this conversation already shows `Session color set to: blue`, make the first line of your reply: "Type `/color blue` to mark this window as the manager." Never start workers with `/color`: blue is only for the manager.
 1. `rex hook -h >/dev/null 2>&1` must succeed. If it fails, stop: this skill needs rex 2.2 or later.
-2. `rex status`. Exit 6 (`in_session`) means this window runs inside rex: stop and tell the user to run the manager from a plain terminal. Exit 4 means no daemon: the user starts it.
+2. `rex status`. Exit 6 (`in_session`) means this window runs inside rex, and exit 4 means no daemon. Either way, tell the user in one line, then use the native subagent fallback (hard rule 1). If the job needs the rex board, ask the user to run the manager from a plain terminal instead.
 3. Read every `~/.claude/rex.*.md` layer file. Their rules add to these and win on conflict.
 4. `${CLAUDE_SKILL_DIR}/scripts/fleet.sh` shows the board, who owns what, and free slots. Call every script by its path, never with `sh`: the rex hook asks about `sh <script>`.
 5. Then do what the argument asks: `triage`, `fanout <job>`, `task <job>`, `status` (step 4 plus one line per session of yours), `status-update` (Status update below), `clean` (Clean up below), `away` (read `reference/autopilot.md`).
