@@ -5,7 +5,7 @@
 #
 #   1. shellcheck on every tracked shell script (vendored skills excluded)
 #   2. tracked JSON parses
-#   3. tests/*.sh pass
+#   3. tests/*.sh pass; agent-guard cargo test (when cargo exists)
 #   4. no Claude Code state tracked (transcripts, memory, ~/.claude.json, MCP config, ...)
 #   5. secret scan: trufflehog --no-verification (prints file:line only)
 #   6. public repo only: no Slack IDs; no terms from the private deny list
@@ -46,6 +46,13 @@ for t in tests/*.sh; do
 	[[ -f $t ]] || continue
 	if bash "$t"; then ok "$t"; else ko "$t"; fi
 done
+
+echo "==> agent-guard"
+if command -v cargo >/dev/null; then
+	if (cd agent-guard && cargo test -q >/dev/null 2>&1); then ok "agent-guard cargo test"; else ko "agent-guard: cd agent-guard && cargo test"; fi
+else
+	ok "cargo not installed: agent-guard tests skipped"
+fi
 
 echo "==> Claude state"
 if hits=$(tracked | grep -E "$STATE_RE"); then ko "Claude state tracked: $(tr '\n' ' ' <<<"$hits")"; else ok "no Claude state tracked"; fi

@@ -1,4 +1,4 @@
-.PHONY: install update link check push
+.PHONY: install update link check push guard
 
 install:
 	./install.sh
@@ -13,6 +13,13 @@ link:
 
 check:
 	./scripts/check.sh
+
+# Build the pi tool-call guard (agent-guard/) into ~/.local/bin. Run after
+# `make install` on machines with cargo; pi blocks every tool call without it.
+guard:
+	cd agent-guard && cargo build --release
+	mkdir -p $(HOME)/.local/bin
+	install -m 755 agent-guard/target/release/agent-guard $(HOME)/.local/bin/agent-guard
 
 # Push (pre-push runs check), then carry the change downstream when a
 # downstream checkout exists.
