@@ -180,3 +180,6 @@ neomutt/.config/neomutt/account.muttrc
 
 # rex no-approval override: personal machine only, never synced to work
 rex/.config/rex/tools.yaml
+
+# Notify.app build output (notify/build.sh)
+notify/build/

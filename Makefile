@@ -1,4 +1,4 @@
-.PHONY: install update link check push guard
+.PHONY: install update link check push guard notify
 
 install:
 	./install.sh
@@ -20,6 +20,10 @@ guard:
 	cd agent-guard && cargo build --release
 	mkdir -p $(HOME)/.local/bin
 	install -m 755 agent-guard/target/release/agent-guard $(HOME)/.local/bin/agent-guard
+
+# Build notify/build/Notify.app (macOS). Install: cp -R notify/build/Notify.app ~/Applications/
+notify:
+	./notify/build.sh
 
 # Push (pre-push runs check), then carry the change downstream when a
 # downstream checkout exists.

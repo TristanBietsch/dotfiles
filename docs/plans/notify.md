@@ -1,6 +1,6 @@
 # notify: one notification system for pi and the other agents
 
-Status: spec, waiting on owner decisions (section 7). Nothing built.
+Status: logo delivery built (section 8, ENG-170). Levels, policy, log, click-to-pane and rex are not built.
 
 ## 1. Problem
 
@@ -96,3 +96,53 @@ notify --level <needs-input|error|warn|success|info> --title <t> --body <b>
 3. Name: neutral `notify`.
 4. Callers: pi and rex `needs_input` only. Claude Code hooks and `make check` / `/df` are out of scope.
 5. Phone alerts: none, desktop only.
+
+## 8. ENG-170: logo delivery (built 2026-12-30)
+
+Scope: the logo, the smallest `Notify.app`, and `notify.ts` switching to it. Same trigger (`agent_settled`), same title (`pi`) and body (`ready: <dir>`). Not built: levels, policy, log, config, `--group`, `--pane`, click-to-pane, rex, guard hooks, theme colors.
+
+### 8.1 Audit
+
+- Before this change the logo was not delivered: `notify.ts` called `osascript display notification`, so macOS showed Script Editor. No `Notify.app` existed in `~/Applications` or `/Applications`, and there was no `notify/` dir.
+- `notify.ts` and this plan were not in HEAD. The worktree copied them from the main checkout as its baseline.
+
+### 8.2 Files
+
+| File | What |
+|---|---|
+| `notify/logo.svg` | option 2 mark: ∴ as three dots in a black rounded square (rx 22.4, gradients), padded to the macOS icon grid (824 px body on a 1024 canvas) |
+| `notify/Notify.swift` | `UNUserNotificationCenter` CLI, about 60 lines: `--title t --body b`, `--probe` |
+| `notify/Info.plist` | bundle id `local.dotfiles.notify`, name `Notify`, `LSUIElement` (no Dock icon) |
+| `notify/build.sh` | builds `notify/build/Notify.app` (ignored by git): swiftc, qlmanage (SVG to 1024 px PNG), sips, iconutil, ad-hoc codesign |
+| `Makefile` | `make notify` runs `notify/build.sh` |
+| `pi/.pi/agent/extensions/notify.ts` | runs `~/Applications/Notify.app/Contents/MacOS/notify` with `execFile`; any error falls back to the old `osascript` call |
+| `tests/notify.sh` | fake runner: when the app succeeds, osascript is not called; app missing (ENOENT) and app exit 2 both fall back to osascript with the same argv |
+
+All build tools ship with macOS and the Command Line Tools. Nothing new to install.
+
+### 8.3 Exit codes
+
+`0` shown (or no arguments: a notification click relaunched the app), `1` usage, `2` not allowed (denied, or the first-run prompt was not answered within 10 s), `3` delivery failed. `notify.ts` falls back on any non-zero exit or spawn error.
+
+### 8.4 Running the binary directly (not through `open`)
+
+Settled: it works. Run directly from inside its bundle, `Notify.app/Contents/MacOS/notify --probe` printed `bundle=local.dotfiles.notify authorization=0` (not determined) and exited 0. `getNotificationSettings` never prompts. The same binary copied out of the bundle aborts with an uncaught NSException (exit 134). So the bundle is what counts, not LaunchServices or `open`. Running the binary directly also hands the caller a real exit code, which `open` does not, and the fallback depends on that.
+
+Not yet seen: a delivered notification showing the logo. That needs the permission prompt answered once (8.5), so it was not run here.
+
+### 8.5 Owner steps
+
+1. `make notify` (builds `notify/build/Notify.app`).
+2. `cp -R notify/build/Notify.app ~/Applications/`
+3. First run, from a terminal: `~/Applications/Notify.app/Contents/MacOS/notify --title pi --body test`. macOS asks once whether to allow notifications from Notify; click Allow. The notification should show the ∴ logo and the name Notify.
+4. If the notification shows a blank or generic icon, register the bundle with LaunchServices: `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister ~/Applications/Notify.app`
+5. Until step 3 is done, or if notifications are denied, pi keeps sending the old Script Editor notification.
+
+### 8.6 Checks
+
+- `make notify` exits 0.
+- `plutil -lint notify/build/Notify.app/Contents/Info.plist` reports OK.
+- `codesign -v --strict notify/build/Notify.app` passes (ad-hoc).
+- `iconutil -c iconset` on `Contents/Resources/AppIcon.icns` round-trips; `sips -g pixelWidth` reads 16, 128 and 512.
+- `bash tests/notify.sh` (also run by `make check`) passes. It skips when node has no TypeScript type stripping (CI's node may not).
+- A strict `tsc` typecheck of `notify.ts` against the installed pi package types passes.
